@@ -68,7 +68,11 @@ async function envia(){
  enviando=false;topo();
 }
 // quem ainda tem a primeira divisão (superior/inferior) passa para a atual; só depois de ler a nuvem, para não gravar por cima de dado mais novo
-function divisaoNova(){if(!conf().ficha?.some(t=>t.k==='supA'))return;salvaConf({ficha:L.FICHA()});if(!$('dlg').open)pinta()}
+// versão 2: os principais de peito e costas descansam 2 min; só muda quem ainda está no valor original (90 s)
+function divisaoNova(){
+ const f=conf().ficha;if(!f||conf().fichaV>=2)return;
+ const nd=Object.fromEntries(L.FICHA().flatMap(t=>t.ex.map(e=>[e.id,e.desc])));
+ salvaConf({fichaV:2,ficha:f.some(t=>t.k==='supA')?L.FICHA():f.map(t=>({...t,ex:t.ex.map(e=>e.desc===90&&nd[e.id]===120?{...e,desc:120}:e)}))});if(!$('dlg').open)pinta()}
 async function puxa(){
  if(!db)return;await envia();if(modo==='offline')return;
  try{
@@ -177,12 +181,14 @@ function cartaoIntenso(){
  const m=esteiraMeta(D),f=esteiraFeita(D),x=dia(D),folga=descansoDias().includes(L.dow(D));
  return `<div class="card pilha"><div class="cab"><h3>${disco('esteira')}Esteira</h3>${x.esteira?'<button class="b t m" data-a="esteira" data-v="0">Desfazer</button>':''}</div>
  <div class="val num">${num('est',f)} <small>de ${m} min</small></div><div class="lona">${bar(f,m,'#e07b1a')}</div>
- <p class="mut peq">${folga?'Hoje é só caminhada leve, sem inclinação.':'Inclinada, em ritmo de conversa. Pode ser em outro horário do dia.'}</p>
+ <p class="mut peq">${folga?'Hoje é só caminhada leve, sem inclinação.':'De manhã, inclinada e em ritmo de conversa. Beba água antes de começar.'}</p>
  <div class="lin">${f<m?`<button class="b" style="flex:1" data-a="esteira" data-v="${m-f}">Fiz ${m-f} min</button>${m-f>10?'<button class="b" style="flex:1" data-a="esteira" data-v="10">+10 min</button>':''}`:'<p>Esteira do dia feita.</p>'}</div></div>
  <div class="card"><div class="cab"><h3>Combinados do dia</h3></div>${Object.entries(REGRAS).map(([k,n])=>`<label class="lig" style="padding:6px 0"><span>${n}</span><input type="checkbox" data-c="regra:${k}" ${x.regras?.[k]?'checked':''}></label>`).join('')}</div>`;
 }
-function duracao(t,ns){if(t.t==='cardio')return L.roteiroCardio(t,estr(),semanaN()).min;return Math.round(((t.ex||[]).reduce((a,e,i)=>a+ns(i)*(45+e.desc)+45,0)/60+(intenso()?0:L.faseDe(estr(),semanaN()).fim))/5)*5}
-const resumo=t=>{const w=semanaN(),ns=i=>L.nSeries(estr(),w,i);return (L.semanaLeve(estr(),w)?'Semana leve: ':'')+(t.t==='cardio'?'':`${t.d?t.d+'. ':''}${t.ex.length} exercícios, ${ns(9)} séries cada, `)+`cerca de ${duracao(t,ns)} min`+(intenso()&&t.t!=='cardio'?`, mais ${L.faseDe(estr(),w).fim} min de esteira`:'')};
+// no intensivo a esteira é de manhã, em outro horário, e não entra no tempo do treino
+function duracao(t){const w=semanaN();if(t.t==='cardio')return L.roteiroCardio(t,estr(),w).min;return Math.round((L.minForca(t,estr(),w)+(intenso()?0:L.faseDe(estr(),w).fim))/5)*5}
+const faixaSeries=t=>{const n=t.ex.map((e,i)=>L.nSeries(estr(),semanaN(),i,e.id)),a=Math.min(...n),b=Math.max(...n);return a===b?`${a} séries cada`:`${a} ou ${b} séries cada`};
+const resumo=t=>{return (L.semanaLeve(estr(),semanaN())?'Semana leve: ':'')+(t.t==='cardio'?'':`${t.d?t.d+'. ':''}${t.ex.length} exercícios, ${faixaSeries(t)}, `)+`cerca de ${duracao(t)} min`};
 const curto=t=>t.t==='cardio'?'Cardio':t.k==='inf'?'Perna':t.n.replace(/^(Sup|Inf)erior /,'$1 ').slice(0,8);
 const treinoDe=k=>ficha().find(t=>t.k===k)||{k,n:L.ANTIGOS[k]||'Treino'},nomeT=k=>treinoDe(k).n;
 function semana(){
@@ -320,7 +326,7 @@ function nova(k,data){
  const s={k,data,ini:Date.now(),st:'aberta',min:null};
  if(data!==hoje())s.retro=1;
  if(t.t==='cardio'){s.t='cardio';s.passos=L.roteiroCardio(t,estr(),w).passos;s.alvo=L.roteiroCardio(t,estr(),w).min}
- else{s.alvo=L.faseDe(estr(),w).fim;s.ex=t.ex.map((e,i)=>{const g=L.sugestao(ss,e,data);return {...e,sug:g,s:Array.from({length:L.nSeries(estr(),w,i)},()=>({kg:g.kg,r:g.r,ok:0}))}})}
+ else{s.alvo=L.faseDe(estr(),w).fim;s.ex=t.ex.map((e,i)=>{const g=L.sugestao(ss,e,data);return {...e,sug:g,s:Array.from({length:L.nSeries(estr(),w,i,e.id)},()=>({kg:g.kg,r:g.r,ok:0}))}})}
  grava(id,s);return id;
 }
 const okS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
@@ -332,7 +338,7 @@ function cartaoFase(){
  <div class="fases" aria-hidden="true">${fs.map((_,i)=>`<i class="${i<=f.i?'on':''}"></i>`).join('')}</div>
  <p>${f.leve?'Esta é uma semana leve: 2 séries, mesma carga e cardio mais curto, para o corpo recuperar.':f.d}</p>
  ${px?`<p class="mut peq">A próxima fase, ${px.n}, começa na semana ${px.de}.</p>`:''}
- <details><summary>Ver o plano completo</summary><ul class="linhas">${fs.map((x,i)=>`<li style="display:block"><b>${i+1}. ${x.n}</b> <span class="mut peq">${semTxt(x)}</span><br><span class="peq">${x.series} séries por exercício, ${x.fim} min de ${intenso()?'esteira nos dias de':'cardio no fim da'} musculação e ${x.cardio} min nos 2 dias de cardio${x.ritmo?x.ritmo>1?', os dois com trechos fortes':', um deles com trechos fortes':''}.</span></li>`).join('')}</ul><p class="mut peq">${intenso()?`A semana 5 é leve: 2 séries e mesma carga. No domingo, ${L.ESTEIRA_DOM} min de caminhada. O plano acaba em ${dcurta(prazo())} e o app volta sozinho ao ritmo normal.`:'A cada 8 semanas há uma semana leve.'}</p></details></div>`;
+ <details><summary>Ver o plano completo</summary><ul class="linhas">${fs.map((x,i)=>`<li style="display:block"><b>${i+1}. ${x.n}</b> <span class="mut peq">${semTxt(x)}</span><br><span class="peq">${x.series} séries por exercício${intenso()&&x.de>1?' (4 nos principais de peito e costas)':''}, ${x.fim} min de ${intenso()?'esteira pela manhã nos dias de':'cardio no fim da'} musculação e ${x.cardio} min no dia de cardio${x.ritmo?', com trechos fortes':''}.</span></li>`).join('')}</ul><p class="mut peq">${intenso()?`A semana 5 é leve: 2 séries e mesma carga. No domingo, ${L.ESTEIRA_DOM} min de caminhada. O plano acaba em ${dcurta(prazo())} e o app volta sozinho ao ritmo normal.`:'A cada 8 semanas há uma semana leve.'}</p></details></div>`;
 }
 /* ---------- meta de peso ---------- */
 const mesAno=d=>MESES[+d.slice(5,7)-1].toLowerCase()+' de '+d.slice(0,4);
@@ -394,7 +400,7 @@ function dlgMusculo(){
  [`Coma ${fmt(m.prot)} g de proteína por dia`,`${refs&&refs<4?'Como você faz poucas refeições, capriche no almoço e no jantar: é neles que entra quase toda a proteína. ':''}Frango, ovo, carne magra, peixe e iogurte resolvem.`],
  [`Não coma menos que ${fmt(m.kcal)} kcal`,'Cortar mais que isso acelera a balança, mas a parte extra vem do músculo e da energia para treinar.'],
  [`Perca até ${fmt(kg,1)} kg por semana`,'Esse é cerca de 1% do seu peso. Na primeira semana cai mais por causa da água. Depois disso, mais rápido que o limite é sinal de alerta.'],
- ['Musculação antes, esteira depois','Assim você usa a força onde ela importa. A esteira fica em ritmo de conversa, para não roubar a recuperação.'],
+ intenso()?['Esteira de manhã, musculação em outro horário','Separadas, você chega com mais força na musculação. Mantenha a esteira em ritmo de conversa e beba água antes. Se sentir tontura, pare e coma uma fruta.']:['Musculação antes, cardio depois','Assim você usa a força onde ela importa. O cardio fica em ritmo de conversa, para não roubar a recuperação.'],
  ['Dê 48 horas para cada músculo','A ficha já alterna peito, costas e perna. Se pular a ordem, não treine o mesmo músculo em dias seguidos.'],
  ['Durma de 7 a 9 horas','É dormindo que o músculo se recupera. Pouco sono aumenta a fome e derruba a força.']];
  abre(`<div class="pilha guia"><h2>Como não perder músculo</h2><p>Comendo menos, o corpo pode usar gordura ou músculo como energia. Estes pontos fazem ele escolher a gordura.</p><ol class="regras">${x.map(([a,b])=>`<li><b>${esc(a)}</b><p>${esc(b)}</p></li>`).join('')}</ol>
@@ -411,7 +417,7 @@ function vTreino(){
  const s=aberta();
  if(!s){
   const f=L.fila(ficha(),sessoes()),h=sessoes().filter(x=>x.st!=='aberta').sort((a,b)=>b.fim-a.fim);
-  return `${cartaoFase()}<h2 class="titulo">Sua fila de treinos</h2><div class="card"><ul class="linhas">${f.map((t,i)=>`<li><button class="b t" style="padding-left:0;text-align:left;display:block" data-a="verFicha" data-v="${t.k}"><b>${esc(t.n)}</b></button><span class="mut peq" style="flex:1;text-align:right">${duracao(t,j=>L.nSeries(estr(),semanaN(),j))} min</span><button class="b m ${i?'':'p'}" data-a="comecar" data-v="${t.k}">Começar</button></li>`).join('')||'<li>A ficha está vazia. Adicione treinos em Estratégia.</li>'}</ul></div>
+  return `${cartaoFase()}<h2 class="titulo">Sua fila de treinos</h2><div class="card"><ul class="linhas">${f.map((t,i)=>`<li><button class="b t" style="padding-left:0;text-align:left;display:block" data-a="verFicha" data-v="${t.k}"><b>${esc(t.n)}</b></button><span class="mut peq" style="flex:1;text-align:right">${duracao(t)} min</span><button class="b m ${i?'':'p'}" data-a="comecar" data-v="${t.k}">Começar</button></li>`).join('')||'<li>A ficha está vazia. Adicione treinos em Estratégia.</li>'}</ul></div>
   ${cartaoGuia()}
   <h2 class="titulo">Últimos treinos</h2><div class="card">${h.length?`<ul class="linhas">${h.slice(0,20).map(x=>`<li><span><b>${esc(nomeT(x.k))}</b><br><span class="mut peq">${dlonga(x.data)}${x.st==='pulada'?', pulado':x.dur?`, ${x.dur} min`:''}</span></span><button class="b m" data-a="verSessao" data-v="${x.id}">Ver</button></li>`).join('')}</ul>`:'<p class="mut">Os treinos concluídos aparecem aqui.</p>'}</div>`;
  }
@@ -425,7 +431,7 @@ function vTreino(){
   <p class="mut peq">${faixa(e)}, ${mmss(e.desc)} de descanso</p><div class="ser h"><span></span><span>${e.pc?'kg (opcional)':'kg'}</span><span>${e.u==='seg'?'Segundos':'Repetições'}</span><span></span></div>
   ${e.s.map((x,j)=>`<div class="ser ${x.ok?'ok':''}"><b class="mut">${j+1}</b>${inp(`ser:${i}:${j}:kg`,fmt(x.kg,2),{al:`Carga da série ${j+1}, ${e.n}`})}${inp(`ser:${i}:${j}:r`,x.r??'',{int:1,al:`${e.u==='seg'?'Segundos':'Repetições'} da série ${j+1}, ${e.n}`})}<button class="ck" data-a="serie" data-v="${i}:${j}" aria-pressed="${!!x.ok}" aria-label="Série ${j+1} de ${esc(e.n)} feita">${okS}</button></div>`).join('')}
   <div class="lin" style="margin-top:6px"><button class="b t m" data-a="serMais" data-v="${i}">Mais uma série</button>${e.s.length>1&&!e.s[e.s.length-1].ok?`<button class="b t m" data-a="serMenos" data-v="${i}">Menos uma</button>`:''}</div></div>`}).join('')}
- </div><div class="card pilha"><h3>${intenso()?'Esteira':'Cardio no fim'}</h3><p class="mut">${intenso()?`${s.alvo} min, inclinada, em ritmo de conversa. Se preferir fazer em outro horário, deixe em branco e marque depois em Hoje.`:`${s.alvo} min em ritmo leve.`}</p><label>Minutos feitos${inp('cardio',s.min??'',{int:1,ph:String(s.alvo)})}</label></div>`
+ </div>${intenso()?'':`<div class="card pilha"><h3>Cardio no fim</h3><p class="mut">${s.alvo} min em ritmo leve.</p><label>Minutos feitos${inp('cardio',s.min??'',{int:1,ph:String(s.alvo)})}</label></div>`}`
  :`<div class="card pilha"><ol style="margin:0;padding-left:20px">${s.passos.map(p=>`<li style="padding:5px 0">${p}</li>`).join('')}</ol><label>Minutos feitos${inp('cardio',s.min??'',{int:1,ph:String(s.alvo)})}</label></div>`}
  <div class="lin"><button class="b p g" data-a="concluir">Concluir treino</button></div><button class="b t r" data-a="descartar">Descartar este treino</button></div>`;
 }
@@ -535,7 +541,7 @@ function vEstrategia(){
  const m=meta(),e=L.ESTRATEGIAS[estr()],c=conf(),p=perfil();
  const nm=(k,n,d)=>`<label>${n}${inp('meta:'+k,fmt(m[k],d),{int:!d})}</label>`;
  const tg=(k,n)=>`<label class="lig">${n}<input type="checkbox" data-c="pref:${k}" ${prefs[k]?'checked':''}></label>`;
- return `<h2 class="titulo">Meta de peso</h2>${cartaoMeta()}<h2 class="titulo">Estratégia atual</h2><div class="card pilha"><h2>${e.n}</h2><p>${e.d}</p><p class="mut">Desde ${dcurta(c.desde)}. Semana ${semanaN()} de treino, ${L.nSeries(estr(),semanaN(),9)} séries por exercício.</p><button class="b" data-a="mudaEstr">Mudar estratégia</button></div>
+ return `<h2 class="titulo">Meta de peso</h2>${cartaoMeta()}<h2 class="titulo">Estratégia atual</h2><div class="card pilha"><h2>${e.n}</h2><p>${e.d}</p><p class="mut">Desde ${dcurta(c.desde)}. Semana ${semanaN()} de treino, ${L.nSeries(estr(),semanaN(),9)} séries por exercício${L.nSeries(estr(),semanaN(),0,'supino-halter')>L.nSeries(estr(),semanaN(),9)?' e 4 nos principais de peito e costas':''}.</p><button class="b" data-a="mudaEstr">Mudar estratégia</button></div>
  ${intenso()?`<h2 class="titulo">Conferência da semana</h2>${vConferencia()}`:`<h2 class="titulo">Revisão de 4 semanas</h2>${vRevisao()}`}
  <h2 class="titulo">Metas do dia</h2><div class="card pilha"><div class="campos">${nm('kcal','Calorias')}${nm('prot','Proteína (g)')}${nm('agua','Água (ml)')}</div><button class="b" data-a="recalc">Recalcular pelo peso atual</button><p class="mut peq">São estimativas gerais e não substituem um nutricionista ou médico.</p></div>
  <h2 class="titulo">Ficha</h2><div class="card pilha"><ul class="linhas">${ficha().map(t=>`<li><span><b>${esc(t.n)}</b><br><span class="mut peq">${t.t==='cardio'?'Cardio':(t.d?t.d+'. ':'')+t.ex.length+' exercícios'}</span></span>${t.t==='cardio'?'':`<button class="b m" data-a="editaT" data-v="${t.k}">Editar</button>`}</li>`).join('')}</ul>
@@ -620,7 +626,7 @@ const A={
  descartar(){const {id,...s}=aberta();apaga(id);fimDesc=0;tocou=true;tela();toast('Treino descartado.',()=>{grava(id,s);tela()})},
  verSessao(v){const s=R[v];if(!s)return;abre(`<h2>${esc(nomeT(s.k))}</h2><p class="mut">${dlonga(s.data)}${s.dur?`, ${s.dur} min`:''}</p>${s.st==='pulada'?'<p style="margin-top:12px">Este treino foi pulado.</p>':''}<ul class="linhas" style="margin-top:8px">${(s.ex||[]).map(e=>{const o=e.s.filter(x=>x.ok);return `<li><span>${esc(e.n)}</span><b class="num" style="text-align:right;white-space:normal">${o.length?o.map(serieTxt).join(', ')+un(e):'não fez'}</b></li>`}).join('')}${s.min?`<li><span>Cardio</span><b>${s.min} min</b></li>`:''}</ul><div class="pe"><button class="b r" data-a="apagaS" data-v="${v}">Apagar</button><button class="b p" data-a="fecha">Fechar</button></div>`)},
  apagaS(v){const s=R[v];apaga(v);fecha();toast('Treino apagado.',()=>grava(v,s))},
- verFicha(v){const t=ficha().find(t=>t.k===v),w=semanaN();abre(`<h2>${esc(t.n)}</h2>${t.t==='cardio'?`<ol style="padding-left:20px">${L.roteiroCardio(t,estr(),w).passos.map(p=>`<li style="padding:5px 0">${p}</li>`).join('')}</ol>`:`<ul class="linhas" style="margin-top:8px">${t.ex.map((e,i)=>{const g=L.sugestao(sessoes(),e,hoje());return `<li><span><b>${esc(e.n)}</b><br><span class="mut peq">${L.nSeries(estr(),w,i)} séries de ${faixa(e)}</span></span><b class="num">${g.kg?fmt(g.kg,2)+' kg':''}</b></li>`}).join('')}</ul>`}<div class="pe"><button class="b" data-a="fecha">Fechar</button><button class="b p" data-a="comecar" data-v="${v}">Começar</button></div>`)},
+ verFicha(v){const t=ficha().find(t=>t.k===v),w=semanaN();abre(`<h2>${esc(t.n)}</h2>${t.t==='cardio'?`<ol style="padding-left:20px">${L.roteiroCardio(t,estr(),w).passos.map(p=>`<li style="padding:5px 0">${p}</li>`).join('')}</ol>`:`<ul class="linhas" style="margin-top:8px">${t.ex.map((e,i)=>{const g=L.sugestao(sessoes(),e,hoje());return `<li><span><b>${esc(e.n)}</b><br><span class="mut peq">${L.nSeries(estr(),w,i,e.id)} séries de ${faixa(e)}, ${mmss(e.desc)} de descanso</span></span><b class="num">${g.kg?fmt(g.kg,2)+' kg':''}</b></li>`}).join('')}</ul>`}<div class="pe"><button class="b" data-a="fecha">Fechar</button><button class="b p" data-a="comecar" data-v="${v}">Começar</button></div>`)},
  medir(){const x=porData('m_'),de=D,a=x[de]||{},u=Object.keys(x).filter(d=>d<de).sort().pop();abre(`<form data-f="medidas"><h2>Medidas, ${dlonga(de).toLowerCase()}</h2><p class="mut" style="margin:8px 0 12px">Meça sempre do mesmo lado, relaxado e, de preferência, de manhã. Cintura na altura do umbigo.</p><div class="campos">${Object.entries(MEDIDAS).map(([k,n])=>`<label>${n} (cm)<input name="${k}" inputmode="decimal" autocomplete="off" value="${fmt(a[k],1)}" placeholder="${u?fmt(x[u][k],1):''}"></label>`).join('')}</div><p class="erro" role="alert"></p><div class="pe"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Salvar</button></div></form>`)},
  per(v){per=+v},
  metaPeso(){abre(`<form data-f="alvo"><h2>Meta de peso</h2><p class="mut" style="margin:8px 0 12px">Hoje você está com ${fmt(pesoAtual(),1)} kg.</p><label>Quero chegar a (kg)<input name="alvo" inputmode="decimal" autocomplete="off" value="${fmt(conf().alvo?.peso,1)}"></label><p class="erro" role="alert"></p><div class="pe"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Continuar</button></div></form>`)},
@@ -686,7 +692,7 @@ document.addEventListener('submit',e=>{
   else abre(`<h2>De ${fmt(p,1)} para ${fmt(v,1)} kg</h2><p style="margin:8px 0">${prevTxt(v)}</p><p style="margin:8px 0">Para essa meta, a estratégia indicada é <b>${e.n}</b>, com estas metas por dia:</p>${metasTxt(mt)}<div class="pe"><button class="b" data-a="fecha">Manter ${L.ESTRATEGIAS[estr()].n}</button><button class="b p" data-a="estrOk" data-v="${s}">Usar ${e.n}</button></div>`)}
  if(k==='medidas'){const o={};for(const q in MEDIDAS){const v=numero(f[q].value,1);if(v===null)continue;if(!(v>=15&&v<=250)){er(`Confira ${MEDIDAS[q].toLowerCase()}, em centímetros.`);return}o[q]=v}if(Object.keys(o).length)grava('m_'+D,o);else if(R['m_'+D])apaga('m_'+D);else{er('Preencha pelo menos uma medida.');return}fecha();toast('Medidas salvas.')}
  if(k==='perfil'){const p=lePerfil(f);if(typeof p==='string'){er(p);return}salvaConf({perfil:p});fecha();toast('Dados salvos. Para mudar as metas, toque em Recalcular.')}
- if(k==='inicio'){const p=lePerfil(f);if(typeof p==='string'){er(p);return}const m=L.metas(p,'recomp');salvaConf({perfil:p,estr:'recomp',metas:soMetas(m),desde:hoje(),ficha:L.FICHA(),descanso:[0]});salvaDia(hoje(),{peso:p.peso});boasVindas();scrollTo(0,0);abre(`<h2>Suas metas do dia</h2>${metasTxt(m)}<p class="mut peq" style="margin-top:10px">Você pode ajustar cada uma em Estratégia.</p><div class="pe"><button class="b p" data-a="fecha">Ver meu dia</button></div>`)}
+ if(k==='inicio'){const p=lePerfil(f);if(typeof p==='string'){er(p);return}const m=L.metas(p,'recomp');salvaConf({perfil:p,estr:'recomp',metas:soMetas(m),desde:hoje(),ficha:L.FICHA(),fichaV:2,descanso:[0]});salvaDia(hoje(),{peso:p.peso});boasVindas();scrollTo(0,0);abre(`<h2>Suas metas do dia</h2>${metasTxt(m)}<p class="mut peq" style="margin-top:10px">Você pode ajustar cada uma em Estratégia.</p><div class="pe"><button class="b p" data-a="fecha">Ver meu dia</button></div>`)}
  if(k==='exercicio'){const [t,i]=f.dataset.v.split(':'),min=numero(f.min.value,0),max=numero(f.max.value,0),desc=numero(f.desc.value,0),inc=numero(f.inc.value||'0',1);
   if(!f.n.value.trim()){er('Dê um nome ao exercício.');return}if(!(min>=1&&max>min&&max<=600)){er('O máximo precisa ser maior que o mínimo.');return}if(!(desc>=0&&desc<=600)||!(inc>=0&&inc<=50)){er('Confira o descanso e o aumento de carga.');return}
   const n={n:f.n.value.trim(),min,max,desc,inc,u:f.u.value,pc:f.pc.checked?1:0,dica:f.dica.value.trim()};salvaFicha(t,x=>{if(i==='novo')x.push({id:uid('e'),...n});else x[i]={...x[i],...n};return x});dlgTreino(t)}

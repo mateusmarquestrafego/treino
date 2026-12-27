@@ -26,15 +26,15 @@ const ex=(id,n,min,max,desc,inc,dica,o)=>({id,n,min,max,desc,inc,dica,u:'rep',..
 // Prioridade no superior (4 dias). Perna 1 vez por semana, para manter. A ordem é a da semana, de segunda a sábado.
 const FICHA=()=>[
  {k:'peiA',n:'Peito A',d:'Peito, ombro, tríceps e abdômen',t:'forca',ex:[
-  ex('supino-halter','Supino reto com halteres',8,12,90,2,'Escápulas juntas no banco. Anote o peso de cada halter.'),
+  ex('supino-halter','Supino reto com halteres',8,12,120,2,'Escápulas juntas no banco. Anote o peso de cada halter.'),
   ex('crucifixo-maquina','Crucifixo na máquina',10,15,60,5,'Feche apertando o peito e segure 1 segundo.'),
   ex('desenvolvimento','Desenvolvimento com halteres',8,12,90,1,'Sentado, com encosto. Não force a lombar para subir.'),
   ex('elevacao-lateral','Elevação lateral',10,15,60,1,'Suba até a altura do ombro, sem impulso.'),
   ex('triceps-corda','Tríceps na corda',10,12,60,2.5,'Estenda até o fim e abra a corda embaixo.'),
   ex('prancha','Prancha',20,45,60,0,'Barriga e glúteo firmes, sem deixar o quadril cair.',{u:'seg',pc:1})]},
  {k:'cosA',n:'Costas A',d:'Costas e bíceps',t:'forca',ex:[
-  ex('puxada-frente','Puxada na frente',8,12,90,5,'Leve a barra até o alto do peito, descendo devagar na volta.'),
-  ex('remada-baixa','Remada baixa no cabo',8,12,90,5,'Peito aberto, puxe o cotovelo para trás sem balançar o tronco.'),
+  ex('puxada-frente','Puxada na frente',8,12,120,5,'Leve a barra até o alto do peito, descendo devagar na volta.'),
+  ex('remada-baixa','Remada baixa no cabo',8,12,120,5,'Peito aberto, puxe o cotovelo para trás sem balançar o tronco.'),
   ex('crucifixo-inverso','Crucifixo inverso no banco',10,15,60,1,'Carga leve. Abra os braços sem jogar o tronco.'),
   ex('rosca-direta','Rosca com halteres',10,12,60,1,'Cotovelo parado ao lado do corpo.'),
   ex('rosca-scott','Rosca scott na máquina',10,12,60,2.5,'Braço apoiado o tempo todo. Não solte o peso embaixo.')]},
@@ -47,14 +47,14 @@ const FICHA=()=>[
   ex('panturrilha-pe','Panturrilha em pé',10,15,60,5,'Desça até alongar bem e pare 1 segundo em cima.'),
   ex('abdominal','Abdominal',10,15,60,2,'Suba o tronco soltando o ar. Use carga só quando ficar fácil.',{pc:1})]},
  {k:'peiB',n:'Peito B',d:'Peito, ombro e tríceps',t:'forca',ex:[
-  ex('supino-inclinado','Supino inclinado com halteres',8,12,90,2,'Banco a 30 graus. Anote o peso de cada halter.'),
-  ex('supino-maquina','Supino na máquina',8,12,90,5,'Alças na linha do meio do peito. Volte devagar.'),
+  ex('supino-inclinado','Supino inclinado com halteres',8,12,120,2,'Banco a 30 graus. Anote o peso de cada halter.'),
+  ex('supino-maquina','Supino na máquina',8,12,120,5,'Alças na linha do meio do peito. Volte devagar.'),
   ex('desenvolvimento-maquina','Desenvolvimento na máquina',8,12,90,5,'Costas no encosto. Suba sem travar os cotovelos.'),
   ex('lateral-cabo','Elevação lateral no cabo',10,15,60,1,'Um braço de cada vez, até a altura do ombro.'),
   ex('triceps-frances','Tríceps francês no cabo',10,12,60,2.5,'Cotovelos apontados para a frente, sem abrir.')]},
  {k:'cosB',n:'Costas B',d:'Costas, bíceps e abdômen',t:'forca',ex:[
-  ex('puxada-neutra','Puxada com pegada neutra',8,12,90,5,'Comece o movimento pelas costas, não pelo braço.'),
-  ex('remada-maquina','Remada na máquina',8,12,90,5,'Peito apoiado no encosto o tempo todo.'),
+  ex('puxada-neutra','Puxada com pegada neutra',8,12,120,5,'Comece o movimento pelas costas, não pelo braço.'),
+  ex('remada-maquina','Remada na máquina',8,12,120,5,'Peito apoiado no encosto o tempo todo.'),
   ex('puxada-reta','Puxada com braços retos',10,15,60,2.5,'Braços quase esticados. Leve a barra até as coxas usando as costas.'),
   ex('rosca-martelo','Rosca martelo',10,12,60,1,'Palmas viradas uma para a outra.'),
   ex('abdominal-infra','Abdominal infra',10,15,60,0,'Suba o quadril com a barriga, sem dar impulso com as pernas.',{pc:1})]},
@@ -72,7 +72,7 @@ const FASES={gordura:[
  {n:'Reta final',de:17,ate:null,series:3,fim:15,cardio:50,ritmo:2,d:'O dia de cardio segue com trechos fortes. Manter as cargas agora é o que protege o músculo.'}],
  // contado do dia em que o intensivo começou; a semana 5 é leve porque o corte é mais forte
  intensivo:[
- {n:'Arranque',de:1,ate:1,series:2,fim:30,cardio:35,ritmo:0,d:'Achar as cargas e criar a rotina da esteira. O peso cai rápido nesta semana, mas boa parte é água.'},
+ {n:'Arranque',de:1,ate:1,series:3,fim:30,cardio:35,ritmo:0,d:'Achar as cargas, parando com 2 ou 3 repetições de sobra, e criar a rotina da esteira. O peso cai rápido nesta semana, mas boa parte é água.'},
  {n:'Força',de:2,ate:5,series:3,fim:35,cardio:40,ritmo:1,d:'Treino pesado: pare quando sobrarem 1 ou 2 repetições. É a carga alta que segura o músculo.'},
  {n:'Reta final',de:6,ate:null,series:3,fim:40,cardio:45,ritmo:2,d:'Esteira mais longa. Na musculação, o objetivo é manter as cargas até o fim.'}]};
 const DIAS_INT=63,ESTEIRA_DOM=30;
@@ -259,7 +259,11 @@ function fila(ficha,ss){
  return ficha.map((t,i)=>({t,i,u:ult[t.k]||0})).sort((a,b)=>a.u-b.u||a.i-b.i).map(o=>o.t);
 }
 function semanaTreino(ss,hoje){const d=feitas(ss).map(s=>s.data).sort()[0];return d?Math.max(1,Math.floor(diff(hoje,d)/7)+1):1}
-const nSeries=(estr,sem,i)=>estr==='massa'&&sem>=7&&i<2?4:faseDe(estr,sem).series;
+// No intensivo, os exercícios principais de peito e costas ganham uma 4ª série a partir da semana 2 (menos na semana leve).
+const PRINCIPAIS=new Set(['supino-halter','supino-inclinado','supino-maquina','puxada-frente','remada-baixa','puxada-neutra','remada-maquina']);
+const nSeries=(estr,sem,i,id)=>estr==='massa'&&sem>=7&&i<2||estr==='intensivo'&&sem>=2&&!semanaLeve(estr,sem)&&PRINCIPAIS.has(id)?4:faseDe(estr,sem).series;
+// Minutos de musculação: 45 s por série, o descanso, 45 s para trocar de aparelho e 8 min de aquecimento.
+const AQUECE=8,minForca=(t,estr,sem)=>(t.ex||[]).reduce((a,e,i)=>a+nSeries(estr,sem,i,e.id)*(45+e.desc)+45,0)/60+AQUECE;
 const segunda=d=>addDias(d,-((dow(d)+6)%7));
 // Semana de segunda a domingo: o que foi feito e o que está previsto daqui para a frente.
 function agenda(ficha,ss,hoje,descanso){
@@ -467,6 +471,6 @@ function conta(a,q,m){
 const gastoDia=(p,min=0)=>passo((10*p.peso+6.25*p.altura-5*p.idade+(p.sexo==='F'?-161:5))*(NIVEL[p.nivel]||NIVEL.sentado)+.067*p.peso*min,10);
 
 const SEL_INT=['frango-peito','arroz','batata','batata-doce','feijao','alface','tomate','cenoura','brocolis','repolho','pepino','aveia','pao-integral','ovo','iogurte','banana','maca','laranja','mamao','azeite'];
-const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
+const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,minForca,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
 if(typeof module!=='undefined')module.exports=L;else raiz.L=L;
 })(typeof window!=='undefined'?window:globalThis);

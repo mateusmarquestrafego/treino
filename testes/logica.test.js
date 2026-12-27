@@ -69,6 +69,11 @@ test('ficha: prioridade no superior, perna 1 vez e abdômen em 3 dias',()=>{
  a.equal(n('supino-halter','supino-inclinado','supino-maquina','crucifixo-maquina'),12);a.equal(n('puxada-frente','puxada-neutra','remada-baixa','remada-maquina','puxada-reta'),15);
  a.equal(F.filter(t=>t.t==='cardio').length,1);for(const t of F)a.ok(!L.ANTIGOS[t.k]&&(t.t==='cardio'||t.d));
 });
+test('intensivo: 4ª série só nos principais e musculação dentro de 1 hora',()=>{
+ const n=(w,id)=>L.nSeries('intensivo',w,0,id);
+ a.deepEqual([1,2,5,6].map(w=>n(w,'supino-halter')),[3,4,2,4]);a.deepEqual([1,2,5].map(w=>n(w,'leg-press')),[3,3,2]);a.equal(L.nSeries('gordura',4,0,'supino-halter'),3);
+ for(const t of F.filter(t=>t.t==='forca'))for(const w of [1,2,3,4,6,9]){const m=L.minForca(t,'intensivo',w);a.ok(m>=43&&m<=60,`${t.n} ${w} ${m}`)}
+});
 test('balança: calcula o que falta e respeita o que foi digitado',()=>{
  const {v,calc}=L.balanca({peso:80,gordura:25,muscPct:70,musculo:55},178);
  a.equal(v.imc,25.2);a.equal(v.gorduraKg,20);a.equal(v.musculo,55);a.equal(calc.musculo,undefined);a.equal(v.aguaKg,undefined);a.equal(v.semGordura,60);
@@ -113,7 +118,7 @@ test('intensivo: calorias com piso, prazo, trava e conferência semanal',()=>{
  const conf=(r,k1=20)=>{const dias={},ss=[];for(let i=0;i<=20;i++){dias[L.addDias(h,i)]={peso:78-r*i/7};if(i%3===0)ss.push(feita('peiA',L.addDias(h,i),F[0].ex.slice(0,4).map(e=>({id:e.id,s:[{kg:i>=18?k1:20,r:10,ok:1}]}))))}return L.conferencia({dias,ss,ids:F[0].ex.map(e=>e.id),desde:h,hoje:L.addDias(h,20)})};
  a.equal(conf(.9).titulo,'No ritmo');a.equal(conf(1.6).ajuste,150);a.equal(conf(.1).ajuste,0);a.match(conf(.1).titulo,/pouco/);a.match(conf(.9,16).titulo,/cargas/);
  a.equal(L.conferencia({dias:{},ss:[],ids:[],desde:h,hoje:L.addDias(h,5)}).falta,8);
- a.deepEqual([1,2,5,6,9].map(s=>[L.faseDe('intensivo',s).series,L.faseDe('intensivo',s).fim]),[[2,30],[3,35],[2,35],[3,40],[3,40]]);
+ a.deepEqual([1,2,5,6,9].map(s=>[L.faseDe('intensivo',s).series,L.faseDe('intensivo',s).fim]),[[3,30],[3,35],[2,35],[3,40],[3,40]]);
 });
 test('cardápio sem café e com fruta no lanche',()=>{
  const m={kcal:1800,prot:160},op={semCafe:true,lancheFruta:true};
