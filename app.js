@@ -67,6 +67,8 @@ async function envia(){
  }catch(e){if(semAcesso(e))pedeCodigo();else modo='offline'}
  enviando=false;topo();
 }
+// quem ainda tem a primeira divisão (superior/inferior) passa para a atual; só depois de ler a nuvem, para não gravar por cima de dado mais novo
+function divisaoNova(){if(!conf().ficha?.some(t=>t.k==='supA'))return;salvaConf({ficha:L.FICHA()});if(!$('dlg').open)pinta()}
 async function puxa(){
  if(!db)return;await envia();if(modo==='offline')return;
  try{
@@ -76,6 +78,7 @@ async function puxa(){
   modo='nuvem';
   const mudou=JSON.stringify(Object.entries(n).sort())!==JSON.stringify(Object.entries(R).sort());
   if(mudou){R=n;guarda();if(!$('dlg').open)pinta();boasVindas()}
+  divisaoNova();
  }catch(e){if(semAcesso(e))pedeCodigo();else modo='offline'}
  topo();
 }
@@ -179,16 +182,16 @@ function cartaoIntenso(){
  <div class="card"><div class="cab"><h3>Combinados do dia</h3></div>${Object.entries(REGRAS).map(([k,n])=>`<label class="lig" style="padding:6px 0"><span>${n}</span><input type="checkbox" data-c="regra:${k}" ${x.regras?.[k]?'checked':''}></label>`).join('')}</div>`;
 }
 function duracao(t,ns){if(t.t==='cardio')return L.roteiroCardio(t,estr(),semanaN()).min;return Math.round(((t.ex||[]).reduce((a,e,i)=>a+ns(i)*(45+e.desc)+45,0)/60+(intenso()?0:L.faseDe(estr(),semanaN()).fim))/5)*5}
-const resumo=t=>{const w=semanaN(),ns=i=>L.nSeries(estr(),w,i);return (L.semanaLeve(estr(),w)?'Semana leve: ':'')+(t.t==='cardio'?'':`${t.ex.length} exercícios, ${ns(9)} séries cada, `)+`cerca de ${duracao(t,ns)} min`+(intenso()&&t.t!=='cardio'?`, mais ${L.faseDe(estr(),w).fim} min de esteira`:'')};
-const curto=t=>t.k==='supA'?'Sup A':t.k==='supB'?'Sup B':t.k==='infA'?'Inf A':t.k==='infB'?'Inf B':t.t==='cardio'?'Cardio':t.n.slice(0,6);
-const nomeT=k=>(ficha().find(t=>t.k===k)||{n:'Treino'}).n;
+const resumo=t=>{const w=semanaN(),ns=i=>L.nSeries(estr(),w,i);return (L.semanaLeve(estr(),w)?'Semana leve: ':'')+(t.t==='cardio'?'':`${t.d?t.d+'. ':''}${t.ex.length} exercícios, ${ns(9)} séries cada, `)+`cerca de ${duracao(t,ns)} min`+(intenso()&&t.t!=='cardio'?`, mais ${L.faseDe(estr(),w).fim} min de esteira`:'')};
+const curto=t=>t.t==='cardio'?'Cardio':t.k==='inf'?'Perna':t.n.replace(/^(Sup|Inf)erior /,'$1 ').slice(0,8);
+const treinoDe=k=>ficha().find(t=>t.k===k)||{k,n:L.ANTIGOS[k]||'Treino'},nomeT=k=>treinoDe(k).n;
 function semana(){
  return `<div class="sem">${L.agenda(ficha(),sessoes(),hoje(),descansoDias()).map(x=>{const f=x.feitos[0];
-  const t=f?curto(ficha().find(t=>t.k===f.k)||{n:'Treino'}):x.descanso?'Folga':x.prev?curto(x.prev):'–';
+  const t=f?curto(treinoDe(f.k)):x.descanso?'Folga':x.prev?curto(x.prev):'–';
   return `<div class="${f?'ok':''} ${x.d===hoje()?'hj':''}"><b>${DIAS[L.dow(x.d)]}</b>${esc(t)}</div>`}).join('')}</div>`;
 }
 function proxDia(){let i=1;while(descansoDias().includes(L.dow(L.addDias(hoje(),i))))i++;return i===1?'Amanhã':['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][L.dow(L.addDias(hoje(),i))]}
-const FIG={supA:'desenvolvimento-2',infA:'cadeira-extensora-2',supB:'elevacao-lateral-2',infB:'agachamento-halter-2'};
+const FIG={peiA:'crucifixo-maquina-1',cosA:'puxada-frente-2',inf:'cadeira-extensora-2',peiB:'supino-maquina-2',cosB:'rosca-martelo-2'};
 const figura=t=>FIG[t?.k]?`<span class="des fig" aria-hidden="true" style="--i:url('guia/${FIG[t.k]}.webp')"></span>`:'<svg class="fig pulso" viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4 58h44l12-22 18 50 20-78 18 66 10-16h70"/></svg>';
 function cartaoTreino(){
  const ab=aberta(),fe=L.feitas(sessoes()).filter(s=>s.data===D),tk=k=>ficha().find(t=>t.k===k);
@@ -373,7 +376,7 @@ function cartaoMeta(){
  <button class="b" data-a="metaPeso">Mudar meta</button></div>`;
 }
 /* ---------- guia dos exercícios ---------- */
-const GUIA=window.GUIA||{},LARGOS=new Set(['leg-press','mesa-flexora','remada-baixa','remada-maquina','elevacao-quadril','abdominal']);
+const GUIA=window.GUIA||{},LARGOS=new Set(['leg-press','mesa-flexora','remada-baixa','remada-maquina','elevacao-quadril','abdominal','abdominal-infra','crucifixo-inverso']);
 const desenho=(k,n,alt)=>`<span class="des" role="img" aria-label="${esc(alt)}" style="--i:url('guia/${GUIA[k].d||k}-${n}.webp')"></span>`;
 const listaT=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
 function dlgGuia(k,nome){
@@ -392,7 +395,7 @@ function dlgMusculo(){
  [`Não coma menos que ${fmt(m.kcal)} kcal`,'Cortar mais que isso acelera a balança, mas a parte extra vem do músculo e da energia para treinar.'],
  [`Perca até ${fmt(kg,1)} kg por semana`,'Esse é cerca de 1% do seu peso. Na primeira semana cai mais por causa da água. Depois disso, mais rápido que o limite é sinal de alerta.'],
  ['Musculação antes, esteira depois','Assim você usa a força onde ela importa. A esteira fica em ritmo de conversa, para não roubar a recuperação.'],
- ['Dê 48 horas para cada músculo','A ficha já separa superior e inferior. Não repita o mesmo treino no dia seguinte.'],
+ ['Dê 48 horas para cada músculo','A ficha já alterna peito, costas e perna. Se pular a ordem, não treine o mesmo músculo em dias seguidos.'],
  ['Durma de 7 a 9 horas','É dormindo que o músculo se recupera. Pouco sono aumenta a fome e derruba a força.']];
  abre(`<div class="pilha guia"><h2>Como não perder músculo</h2><p>Comendo menos, o corpo pode usar gordura ou músculo como energia. Estes pontos fazem ele escolher a gordura.</p><ol class="regras">${x.map(([a,b])=>`<li><b>${esc(a)}</b><p>${esc(b)}</p></li>`).join('')}</ol>
  <div><h3>Sinais de que algo está errado</h3><ul>${listaT(['As cargas caem em dois treinos seguidos do mesmo tipo.','O peso desce rápido por duas semanas seguidas.','Você sente fraqueza, tontura ou cansaço que não passa com descanso.'])}</ul><p style="margin-top:8px">${intenso()?'A conferência da semana, em Estratégia, compara seu peso e suas cargas e avisa quando for hora de comer mais.':'Se acontecer, coma um pouco mais por uma semana e veja se a força volta.'} Com tontura ou fraqueza forte, pare e procure um médico.</p></div></div><div class="pe"><button class="b p" data-a="fecha">Entendi</button></div>`);
@@ -535,7 +538,7 @@ function vEstrategia(){
  return `<h2 class="titulo">Meta de peso</h2>${cartaoMeta()}<h2 class="titulo">Estratégia atual</h2><div class="card pilha"><h2>${e.n}</h2><p>${e.d}</p><p class="mut">Desde ${dcurta(c.desde)}. Semana ${semanaN()} de treino, ${L.nSeries(estr(),semanaN(),9)} séries por exercício.</p><button class="b" data-a="mudaEstr">Mudar estratégia</button></div>
  ${intenso()?`<h2 class="titulo">Conferência da semana</h2>${vConferencia()}`:`<h2 class="titulo">Revisão de 4 semanas</h2>${vRevisao()}`}
  <h2 class="titulo">Metas do dia</h2><div class="card pilha"><div class="campos">${nm('kcal','Calorias')}${nm('prot','Proteína (g)')}${nm('agua','Água (ml)')}</div><button class="b" data-a="recalc">Recalcular pelo peso atual</button><p class="mut peq">São estimativas gerais e não substituem um nutricionista ou médico.</p></div>
- <h2 class="titulo">Ficha</h2><div class="card pilha"><ul class="linhas">${ficha().map(t=>`<li><span><b>${esc(t.n)}</b><br><span class="mut peq">${t.t==='cardio'?'Cardio':t.ex.length+' exercícios'}</span></span>${t.t==='cardio'?'':`<button class="b m" data-a="editaT" data-v="${t.k}">Editar</button>`}</li>`).join('')}</ul>
+ <h2 class="titulo">Ficha</h2><div class="card pilha"><ul class="linhas">${ficha().map(t=>`<li><span><b>${esc(t.n)}</b><br><span class="mut peq">${t.t==='cardio'?'Cardio':(t.d?t.d+'. ':'')+t.ex.length+' exercícios'}</span></span>${t.t==='cardio'?'':`<button class="b m" data-a="editaT" data-v="${t.k}">Editar</button>`}</li>`).join('')}</ul>
   <div><p class="mut peq" style="margin-bottom:6px">Dias de descanso</p><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" style="padding:6px 10px" data-a="folga" data-v="${d}" aria-pressed="${descansoDias().includes(d)}">${DIAS[d]}</button>`).join('')}</div></div></div>
  <h2 class="titulo">Seus dados</h2><div class="card pilha"><p>${p.idade} anos, ${fmt(p.altura)} cm, ${fmt(p.peso,1)} kg</p><button class="b" data-a="editaP">Editar dados</button></div>
  <h2 class="titulo">App</h2><div class="card">${tg('som','Sons')}${tg('mov','Animações')}<label>Tema<select data-c="tema">${[['auto','Igual ao celular'],['light','Claro'],['dark','Escuro']].map(([k,n])=>`<option value="${k}" ${prefs.tema===k?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -625,7 +628,7 @@ const A={
  estrVer(v){const e=L.ESTRATEGIAS[v],nao=v==='intensivo'&&!intenso()?L.podeIntensivo(perfil(),conf().fimInt,hoje()):'',m=mts(v);
   if(nao){abre(`<h2>${e.n}</h2><p style="margin-top:10px">${nao}</p><div class="pe"><button class="b p" data-a="mudaEstr">Voltar</button></div>`);return}
   const fim=L.addDias(hoje(),L.DIAS_INT),pj=v==='intensivo'?L.projecao(perfil(),m.kcal,hoje(),fim,hoje()):null;
-  abre(`<h2>${e.n}</h2>${pj?`<p style="margin:8px 0">Vai até ${dcurta(fim)}. A estimativa é terminar entre ${fmt(pj[0],1)} e ${fmt(pj[1],1)} kg, conforme o quanto você cumprir.</p><p style="margin:8px 0">São 4 treinos pesados por semana, esteira todo dia e cardápio com base em ovo, frango e salada. Depois do prazo, o app volta sozinho ao ritmo normal.</p>`:`<p style="margin:8px 0">Suas metas passam a ser estas, e a revisão de 4 semanas recomeça hoje. O cardápio passa a ter ${e.ref} refeições por dia. ${L.FASES[v]?`O treino passa a ter ${L.FASES[v].length} fases, com o cardio subindo aos poucos.`:`O cardio fica em ${e.fim} min no fim da musculação e ${e.cardio} min nos dias de cardio.`}</p>`}${metasTxt(m)}${pj?'<p class="peq" style="margin-top:10px">Faça um check-up antes de começar. Pare e procure um médico se sentir tontura, palpitação, desmaio ou fraqueza forte. Não faça se você tem doença cardíaca, renal, diabetes ou histórico de transtorno alimentar.</p>':''}<div class="pe"><button class="b" data-a="mudaEstr">Voltar</button><button class="b p" data-a="estrOk" data-v="${v}">Usar ${pj?'o intensivo':'esta'}</button></div>`)},
+  abre(`<h2>${e.n}</h2>${pj?`<p style="margin:8px 0">Vai até ${dcurta(fim)}. A estimativa é terminar entre ${fmt(pj[0],1)} e ${fmt(pj[1],1)} kg, conforme o quanto você cumprir.</p><p style="margin:8px 0">São 5 treinos de musculação por semana, esteira todo dia e cardápio com base em ovo, frango e salada. Depois do prazo, o app volta sozinho ao ritmo normal.</p>`:`<p style="margin:8px 0">Suas metas passam a ser estas, e a revisão de 4 semanas recomeça hoje. O cardápio passa a ter ${e.ref} refeições por dia. ${L.FASES[v]?`O treino passa a ter ${L.FASES[v].length} fases, com o cardio subindo aos poucos.`:`O cardio fica em ${e.fim} min no fim da musculação e ${e.cardio} min nos dias de cardio.`}</p>`}${metasTxt(m)}${pj?'<p class="peq" style="margin-top:10px">Faça um check-up antes de começar. Pare e procure um médico se sentir tontura, palpitação, desmaio ou fraqueza forte. Não faça se você tem doença cardíaca, renal, diabetes ou histórico de transtorno alimentar.</p>':''}<div class="pe"><button class="b" data-a="mudaEstr">Voltar</button><button class="b p" data-a="estrOk" data-v="${v}">Usar ${pj?'o intensivo':'esta'}</button></div>`)},
  estrOk(v){const saiu=intenso()&&v!=='intensivo'?{fimInt:hoje()}:{};salvaConf({...saiu,...(v==='intensivo'&&!selAl().length?{alim:{sel:L.SEL_INT,mes:mesDe(hoje())}}:{}),estr:v,metas:soMetas(mts(v)),pesoMetas:pesoAtual(),desde:hoje(),revDesde:hoje()});fecha();toast('Estratégia atualizada.')},
  recalc(){const m=mts(estr());abre(`<h2>Metas para ${fmt(perfil().peso,1)} kg</h2>${metasTxt(m)}<div class="pe"><button class="b" data-a="fecha">Cancelar</button><button class="b p" data-a="recalcOk">Usar estas metas</button></div>`)},
  recalcOk(){salvaConf({metas:soMetas(mts(estr())),pesoMetas:pesoAtual()});fecha();toast('Metas atualizadas.')},
@@ -720,7 +723,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 
 aplicaPrefs();rota();
 (async()=>{
- if(!CFG.nuvem){boasVindas();navigator.storage?.persist?.();return}
+ if(!CFG.nuvem){divisaoNova();boasVindas();navigator.storage?.persist?.();return}
  if(!window.supabase){modo='offline';boasVindas();topo();return}
  db=window.supabase.createClient(CFG.url,CFG.anon,{auth:{persistSession:true,autoRefreshToken:true}});
  const {data}=await db.auth.getSession();

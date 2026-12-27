@@ -5,39 +5,39 @@ const S=(id,...s)=>[{id,s:s.map(([kg,r,ok=1])=>({kg,r,ok}))}];
 const sup=F[0].ex[0];
 
 test('fila segue a ordem, guarda o treino que faltou e aceita troca',()=>{
- a.deepEqual(ks(L.fila(F,[])),['supA','infA','car1','supB','infB','car2']);
- const s=[feita('supA','2026-12-21')];
- a.equal(L.fila(F,s)[0].k,'infA');
- s.push(feita('infB','2026-12-25'));                       // adiantou outro treino
- a.equal(L.fila(F,s)[0].k,'infA');
- for(const k of ['infA','car1','supB','car2'])s.push(feita(k,'2026-12-26'));
- a.equal(L.fila(F,s)[0].k,'supA');
- s.push(feita('supA','2026-12-27',[],'pulada'));a.equal(L.fila(F,s)[0].k,'infB');
- s.push({k:'infB',data:'2026-12-27',st:'aberta'});a.equal(L.fila(F,s)[0].k,'infB');
+ a.deepEqual(ks(L.fila(F,[])),['peiA','cosA','inf','peiB','cosB','car1']);
+ const s=[feita('peiA','2026-12-21')];
+ a.equal(L.fila(F,s)[0].k,'cosA');
+ s.push(feita('cosB','2026-12-25'));                       // adiantou outro treino
+ a.equal(L.fila(F,s)[0].k,'cosA');
+ for(const k of ['cosA','inf','peiB','car1'])s.push(feita(k,'2026-12-26'));
+ a.equal(L.fila(F,s)[0].k,'peiA');
+ s.push(feita('peiA','2026-12-27',[],'pulada'));a.equal(L.fila(F,s)[0].k,'cosB');
+ s.push({k:'cosB',data:'2026-12-27',st:'aberta'});a.equal(L.fila(F,s)[0].k,'cosB');
 });
 test('agenda da semana: segunda a domingo, com descanso',()=>{
- const g=L.agenda(F,[feita('supA','2026-12-21')],'2026-12-23',[0]);
+ const g=L.agenda(F,[feita('peiA','2026-12-21')],'2026-12-23',[0]);
  a.equal(g[0].d,'2026-12-21');a.equal(g[0].feitos.length,1);a.equal(g[1].prev,undefined);
- a.deepEqual(g.slice(2).map(x=>x.prev?.k),['infA','car1','supB','infB',undefined]);a.ok(g[6].descanso);
+ a.deepEqual(g.slice(2).map(x=>x.prev?.k),['cosA','inf','peiB','cosB',undefined]);a.ok(g[6].descanso);
  a.equal(L.agenda(F,[],'2026-12-27',[0])[6].d,'2026-12-27');
 });
 test('séries: 2 nas duas primeiras semanas, depois 3',()=>{
- const s=[feita('supA','2026-12-01')];
+ const s=[feita('peiA','2026-12-01')];
  a.equal(L.semanaTreino([],'2026-12-01'),1);a.equal(L.semanaTreino(s,'2026-12-14'),2);a.equal(L.semanaTreino(s,'2026-12-15'),3);
  a.deepEqual([1,2,3].map(w=>L.nSeries('recomp',w,0)),[2,2,3]);a.equal(L.nSeries('massa',7,0),4);
 });
 test('progressão de carga',()=>{
  const g=(...x)=>L.sugestao(x,sup,'2026-12-20');
  a.equal(g().tipo,'novo');
- a.deepEqual(g(feita('supA','2026-12-14',S(sup.id,[20,12],[20,12]))),{tipo:'sobe',kg:22,r:8,de:20});
- a.equal(g(feita('supA','2026-12-14',S(sup.id,[20,12],[20,11]))).tipo,'mantem');
- a.equal(g(feita('supA','2026-12-14',S(sup.id,[20,12],[20,12,0]))).tipo,'mantem');   // deixou uma série por fazer
- a.equal(g(feita('supA','2026-12-14',S(sup.id,[20,12],[18,12]))).tipo,'mantem');
- const c=d=>feita('supA',d,S(sup.id,[20,6],[20,5]));
+ a.deepEqual(g(feita('peiA','2026-12-14',S(sup.id,[20,12],[20,12]))),{tipo:'sobe',kg:22,r:8,de:20});
+ a.equal(g(feita('peiA','2026-12-14',S(sup.id,[20,12],[20,11]))).tipo,'mantem');
+ a.equal(g(feita('peiA','2026-12-14',S(sup.id,[20,12],[20,12,0]))).tipo,'mantem');   // deixou uma série por fazer
+ a.equal(g(feita('peiA','2026-12-14',S(sup.id,[20,12],[18,12]))).tipo,'mantem');
+ const c=d=>feita('peiA',d,S(sup.id,[20,6],[20,5]));
  a.equal(g(c('2026-12-14')).tipo,'mantem');
  a.deepEqual(g(c('2026-12-07'),c('2026-12-14')),{tipo:'desce',kg:18,r:8,de:20});
- a.equal(g(feita('supA','2026-11-10',S(sup.id,[20,10]))).tipo,'volta');
- const pr=F[1].ex[4];a.equal(L.sugestao([feita('infA','2026-12-14',S(pr.id,[null,45],[null,45]))],pr,'2026-12-20').tipo,'dificil');
+ a.equal(g(feita('peiA','2026-11-10',S(sup.id,[20,10]))).tipo,'volta');
+ const pr=F[0].ex[5];a.equal(L.sugestao([feita('peiA','2026-12-14',S(pr.id,[null,45],[null,45]))],pr,'2026-12-20').tipo,'dificil');
 });
 test('metas',()=>{
  const m=L.metas({peso:85,altura:178,idade:26,sexo:'M',nivel:'sentado'},'recomp');
@@ -52,7 +52,7 @@ test('revisão de 4 semanas',()=>{
  const mk=(p0,p1,c0,c1,k0,k1,vezes=6)=>{
   const dias={},medidas={'2026-11-01':{cintura:c0},'2026-11-28':{cintura:c1}},ss=[];
   for(let i=0;i<=28;i++){dias[L.addDias(desde,i)]={peso:p0+(p1-p0)*(i<7?0:i>21?1:.5)};
-   if(i%7<vezes)ss.push(feita('supA',L.addDias(desde,i),F[0].ex.slice(0,4).map(e=>({id:e.id,s:[{kg:i<=14?k0:k1,r:10,ok:1}]}))))}
+   if(i%7<vezes)ss.push(feita('peiA',L.addDias(desde,i),F[0].ex.slice(0,4).map(e=>({id:e.id,s:[{kg:i<=14?k0:k1,r:10,ok:1}]}))))}
   return {dias,medidas,ss,estr:'recomp',desde,hoje,porSemana:6,ids:F.flatMap(t=>t.ex.map(e=>e.id))}};
  let r=L.revisao(mk(85,84.6,92,90,20,22));a.equal(r.ajuste,0);a.match(r.titulo,/funcionando/);a.equal(r.falta,0);a.ok(Math.abs(r.carga-10)<.01);
  a.equal(L.revisao(mk(85,87,92,93,20,22)).ajuste,-150);
@@ -63,6 +63,12 @@ test('revisão de 4 semanas',()=>{
 });
 test('média de 7 dias',()=>{a.deepEqual(L.mediaMovel([{d:'2026-12-01',v:80},{d:'2026-12-02',v:82},{d:'2026-12-09',v:84}]).map(x=>x.v),[80,81,84])});
 test('ficha sem ids repetidos',()=>{const i=F.flatMap(t=>t.ex.map(e=>e.id));a.equal(new Set(i).size,i.length)});
+test('ficha: prioridade no superior, perna 1 vez e abdômen em 3 dias',()=>{
+ const dias=(...ids)=>F.filter(t=>t.ex.some(e=>ids.includes(e.id))).length,n=(...ids)=>F.flatMap(t=>t.ex).filter(e=>ids.includes(e.id)).length*3;
+ a.equal(dias('leg-press','cadeira-extensora','terra-romeno','agachamento-halter'),1);a.equal(dias('prancha','abdominal','abdominal-infra'),3);
+ a.equal(n('supino-halter','supino-inclinado','supino-maquina','crucifixo-maquina'),12);a.equal(n('puxada-frente','puxada-neutra','remada-baixa','remada-maquina','puxada-reta'),15);
+ a.equal(F.filter(t=>t.t==='cardio').length,1);for(const t of F)a.ok(!L.ANTIGOS[t.k]&&(t.t==='cardio'||t.d));
+});
 test('balança: calcula o que falta e respeita o que foi digitado',()=>{
  const {v,calc}=L.balanca({peso:80,gordura:25,muscPct:70,musculo:55},178);
  a.equal(v.imc,25.2);a.equal(v.gorduraKg,20);a.equal(v.musculo,55);a.equal(calc.musculo,undefined);a.equal(v.aguaKg,undefined);a.equal(v.semGordura,60);
@@ -87,7 +93,7 @@ test('fases para perder gordura: sobem aos poucos, com semana leve a cada 8',()=
  a.deepEqual([2,7,8,9,16,17,24].map(s=>[f(s).series,f(s).cardio]),[[2,30],[3,40],[2,30],[3,45],[2,35],[3,50],[2,40]]);
  a.ok(f(8).leve&&!f(9).leve);a.equal(L.nSeries('gordura',8,0),2);
  const c=(k,s)=>L.roteiroCardio(F.find(t=>t.k===k),'gordura',s).passos.length;
- a.deepEqual([c('car2',2),c('car2',3),c('car1',9),c('car1',17),c('car2',8)],[2,3,2,3,2]);
+ a.deepEqual([c('car1',2),c('car1',3),c('car1',9),c('car1',17),c('car1',8)],[2,3,3,3,2]);
  a.equal(L.roteiroCardio(F[5],'recomp',5).passos.length,3);a.equal(L.roteiroCardio(F[5],'recomp',4).passos.length,2);
 });
 test('meta de peso: previsão e paradas',()=>{
@@ -104,7 +110,7 @@ test('intensivo: calorias com piso, prazo, trava e conferência semanal',()=>{
  a.equal(L.podeIntensivo(p,null,h),'');a.match(L.podeIntensivo({...p,idade:17},null,h),/18/);a.match(L.podeIntensivo({...p,peso:70},null,h),/Perder gordura/);a.match(L.podeIntensivo(p,'2026-12-01',h),/26\/01\/2027/);
  const j=L.projecao(p,1800,h,'2027-02-28',h);a.ok(j[0]>=68&&j[0]<=70&&j[1]>j[0]&&j[1]<=73,j.join());
  const c=L.cardapio(L.SEL_INT,m,'intensivo','2027-01');a.deepEqual(c.avisos,[]);
- const conf=(r,k1=20)=>{const dias={},ss=[];for(let i=0;i<=20;i++){dias[L.addDias(h,i)]={peso:78-r*i/7};if(i%3===0)ss.push(feita('supA',L.addDias(h,i),F[0].ex.slice(0,4).map(e=>({id:e.id,s:[{kg:i>=18?k1:20,r:10,ok:1}]}))))}return L.conferencia({dias,ss,ids:F[0].ex.map(e=>e.id),desde:h,hoje:L.addDias(h,20)})};
+ const conf=(r,k1=20)=>{const dias={},ss=[];for(let i=0;i<=20;i++){dias[L.addDias(h,i)]={peso:78-r*i/7};if(i%3===0)ss.push(feita('peiA',L.addDias(h,i),F[0].ex.slice(0,4).map(e=>({id:e.id,s:[{kg:i>=18?k1:20,r:10,ok:1}]}))))}return L.conferencia({dias,ss,ids:F[0].ex.map(e=>e.id),desde:h,hoje:L.addDias(h,20)})};
  a.equal(conf(.9).titulo,'No ritmo');a.equal(conf(1.6).ajuste,150);a.equal(conf(.1).ajuste,0);a.match(conf(.1).titulo,/pouco/);a.match(conf(.9,16).titulo,/cargas/);
  a.equal(L.conferencia({dias:{},ss:[],ids:[],desde:h,hoje:L.addDias(h,5)}).falta,8);
  a.deepEqual([1,2,5,6,9].map(s=>[L.faseDe('intensivo',s).series,L.faseDe('intensivo',s).fim]),[[2,30],[3,35],[2,35],[3,40],[3,40]]);
