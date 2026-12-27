@@ -121,16 +121,18 @@ const PLACAS=[
 const intenso=()=>estr()==='intensivo',prazo=()=>L.addDias(conf().desde,L.DIAS_INT);
 const PL=()=>PLACAS.filter(p=>p.k!=='esteira'||intenso());
 function ganhou(d){const x=dia(d),m=meta();return {treino:L.feitas(sessoes()).some(s=>s.data===d)||descansoDias().includes(L.dow(d)),agua:(x.agua||0)>=m.agua,prot:soma(d,'p')>=m.prot,refs:!!planoDia(d)?.ref.every(r=>comeu(d,r.k)),esteira:esteiraFeita(d)>=esteiraMeta(d),peso:!!x.peso}}
-let placasDe='';
+let placasDe='',abriu=1; // na primeira pintura as anilhas entram uma a uma
+// disco ao lado do título: a mesma anilha da barra, cheia quando a meta foi batida
+const disco=k=>`<i class="disco ${ganhou(D)[k]?'on':''}" style="--c:${PLACAS.find(p=>p.k===k).c}"></i>`;
 function topo(){
  const g=ganhou(D),n=PL().filter(p=>g[p.k]).length,mesma=placasDe===D;
  const nova=p=>mesma&&g[p.k]&&!placas[p.k];
  if(PL().some(nova))som('placa');
- const pl=PL().map(p=>`<div class="pl ${g[p.k]?'on':''} ${g[p.k]&&(nova(p)||placas[p.k]==='nova')?'nova':''}" style="--h:${p.h}px;--c:${p.c}"></div>`).join('');
+ const pl=PL().map((p,i)=>`<div class="pl ${g[p.k]?'on':''} ${g[p.k]&&(abriu||nova(p)||placas[p.k]==='nova')?'nova':''}" style="--h:${p.h}px;--c:${p.c};--d:${abriu?i*70:0}ms"></div>`).join('');
  const est={local:'Só neste aparelho',nuvem:'Salvo na nuvem',offline:'Sem conexão'}[modo];
  poe($('topo'),`<div class="topo">${vista!=='hoje'?`<h1 class="nomeV">${VISTAS[vista]}</h1>`:`<div class="dia"><button data-a="dia" data-v="-1" aria-label="Dia anterior">‹</button><h1>${dlonga(D)}</h1><button data-a="dia" data-v="1" aria-label="Próximo dia" ${D>=hoje()?'disabled':''}>›</button></div>`}<span class="estado">${est}</span></div>
- ${vista==='hoje'?`<div class="barra" role="img" aria-label="Metas do dia: ${n} de ${PL().length}"><div class="lado e">${pl}</div><div class="pino"></div><div class="lado d">${pl}</div></div><div class="leg">${PL().map(p=>`<span class="${g[p.k]?'on':''}" style="--c:${p.c}"><i></i>${p.k==='treino'&&descansoDias().includes(L.dow(D))&&!L.feitas(sessoes()).some(s=>s.data===D)?'Descanso':p.n}</span>`).join('')}</div>`:''}`);
- const ant=placas;placas={};for(const p of PL())if(g[p.k])placas[p.k]=mesma&&(!ant[p.k]||ant[p.k]==='nova')?'nova':1;placasDe=D;
+ ${vista==='hoje'?`<div class="barra" role="img" aria-label="Metas do dia: ${n} de ${PL().length}"><div class="lado e">${pl}</div><div class="pino num"><b>${n}</b><span>de ${PL().length}</span></div><div class="lado d">${pl}</div></div><div class="leg">${PL().map(p=>`<span class="${g[p.k]?'on':''}" style="--c:${p.c}"><i></i>${p.k==='treino'&&descansoDias().includes(L.dow(D))&&!L.feitas(sessoes()).some(s=>s.data===D)?'Descanso':p.n}</span>`).join('')}</div>`:''}`);
+ const ant=placas;placas={};for(const p of PL())if(g[p.k])placas[p.k]=mesma&&(!ant[p.k]||ant[p.k]==='nova')?'nova':1;placasDe=D;if(abriu)setTimeout(()=>abriu=0,1200);
 }
 const IC={hoje:'<path d="M3 12h18M7 7v10M17 7v10M4.500 9v6M19.500 9v6"/>',treino:'<path d="M9 5h11M9 12h11M9 19h11M3.500 5l1 1 2-2M3.500 12l1 1 2-2M3.500 19l1 1 2-2"/>',cardapio:'<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21v-7M17 14c-2 0-2.500-3-2.500-5.500S15.500 3 17 3z"/>',evolucao:'<path d="M4 4v16h16M7 15l4-5 3 3 5-7"/>',estrategia:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>'};
 const VISTAS={hoje:'Hoje',treino:'Treino',cardapio:'Cardápio',evolucao:'Evolução',estrategia:'Estratégia'};
@@ -138,10 +140,23 @@ const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function pinta(){
  if(!conf().perfil)return;
  topo();
- poe($('nav'),Object.entries(VISTAS).map(([k,n])=>`<a href="#${k}" ${vista===k?'aria-current="page"':''}>${svg(IC[k])}${n}</a>`).join(''));
+ $('nav').style.setProperty('--n',Object.keys(VISTAS).indexOf(vista));
+ poe($('nav'),'<i class="ind"></i>'+Object.entries(VISTAS).map(([k,n])=>`<a href="#${k}" ${vista===k?'aria-current="page"':''}>${svg(IC[k])}${n}</a>`).join(''));
  poe($('tela'),`<div data-key="${vista}">${{hoje:vHoje,treino:vTreino,cardapio:vCardapio,evolucao:vEvolucao,estrategia:vEstrategia}[vista]()}</div>`);
  if(vista==='evolucao')ligaGraficos();
+ contaNumeros();
 }
+
+// números que mudam contam até o valor novo
+const FC={l:v=>fmt(v/1000,2)||'0',n:v=>fmt(Math.round(v))};let ditos={},quadro=0;
+const calmo=()=>document.documentElement.classList.contains('calmo')||document.body.classList.contains('calmo')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const num=(id,v,f='n')=>`<span data-n="${id}" data-v="${v}" data-f="${f}">${FC[f](v)}</span>`;
+function contaNumeros(){
+ const m=[];for(const e of document.querySelectorAll('[data-n]')){const k=D+e.dataset.n,v=+e.dataset.v,a=ditos[k];ditos[k]=v;if(a!==undefined&&a!==v)m.push([e,a,v])}
+ if(!m.length||calmo())return;cancelAnimationFrame(quadro);const t0=performance.now();
+ const passo=t=>{const p=Math.min(1,(t-t0)/550),q=1-(1-p)**3;for(const [e,a,v] of m)if(+e.dataset.v===v)e.textContent=FC[e.dataset.f](p<1?a+(v-a)*q:v);if(p<1)quadro=requestAnimationFrame(passo)};quadro=requestAnimationFrame(passo);
+}
+const anel=(id,v,t,c,un)=>{const p=Math.min(1,t?v/t:0);return `<div class="anel" style="--c:${c}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:${(100-p*100).toFixed(1)};opacity:${p?1:0}"/></svg><div class="num"><b>${num(id,v)}</b><span>de ${fmt(t)}<br>${un}</span></div></div>`};
 
 /* ---------- Hoje ---------- */
 const semanaN=()=>intenso()?Math.max(1,Math.floor(L.diff(hoje(),conf().desde)/7)+1):L.semanaTreino(sessoes(),hoje());
@@ -157,8 +172,8 @@ const REGRAS={acucar:'Sem açúcar: refrigerante, doce e suco adoçado',sal:'Pou
 function cartaoIntenso(){
  if(!intenso()||D<conf().desde)return '';
  const m=esteiraMeta(D),f=esteiraFeita(D),x=dia(D),folga=descansoDias().includes(L.dow(D));
- return `<div class="card pilha"><div class="cab"><h3>Esteira</h3>${x.esteira?'<button class="b t m" data-a="esteira" data-v="0">Desfazer</button>':''}</div>
- <div class="val num">${f} <small>de ${m} min</small></div>${bar(f,m,'#e07b1a')}
+ return `<div class="card pilha"><div class="cab"><h3>${disco('esteira')}Esteira</h3>${x.esteira?'<button class="b t m" data-a="esteira" data-v="0">Desfazer</button>':''}</div>
+ <div class="val num">${num('est',f)} <small>de ${m} min</small></div><div class="lona">${bar(f,m,'#e07b1a')}</div>
  <p class="mut peq">${folga?'Hoje é só caminhada leve, sem inclinação.':'Inclinada, em ritmo de conversa. Pode ser em outro horário do dia.'}</p>
  <div class="lin">${f<m?`<button class="b" style="flex:1" data-a="esteira" data-v="${m-f}">Fiz ${m-f} min</button>${m-f>10?'<button class="b" style="flex:1" data-a="esteira" data-v="10">+10 min</button>':''}`:'<p>Esteira do dia feita.</p>'}</div></div>
  <div class="card"><div class="cab"><h3>Combinados do dia</h3></div>${Object.entries(REGRAS).map(([k,n])=>`<label class="lig" style="padding:6px 0"><span>${n}</span><input type="checkbox" data-c="regra:${k}" ${x.regras?.[k]?'checked':''}></label>`).join('')}</div>`;
@@ -173,22 +188,25 @@ function semana(){
   return `<div class="${f?'ok':''} ${x.d===hoje()?'hj':''}"><b>${DIAS[L.dow(x.d)]}</b>${esc(t)}</div>`}).join('')}</div>`;
 }
 function proxDia(){let i=1;while(descansoDias().includes(L.dow(L.addDias(hoje(),i))))i++;return i===1?'Amanhã':['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][L.dow(L.addDias(hoje(),i))]}
+const FIG={supA:'desenvolvimento-2',infA:'cadeira-extensora-2',supB:'elevacao-lateral-2',infB:'agachamento-halter-2'};
+const figura=t=>FIG[t?.k]?`<span class="des fig" aria-hidden="true" style="--i:url('guia/${FIG[t.k]}.webp')"></span>`:'<svg class="fig pulso" viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4 58h44l12-22 18 50 20-78 18 66 10-16h70"/></svg>';
 function cartaoTreino(){
- const ab=aberta(),fe=L.feitas(sessoes()).filter(s=>s.data===D);
- if(D!==hoje())return `<div class="card pilha todo"><h2>${fe.length?esc(fe.map(s=>nomeT(s.k)).join(' e ')):'Nenhum treino neste dia'}</h2>${fe.length?`<div class="lin">${fe.map(s=>`<button class="b" data-a="verSessao" data-v="${s.id}">Ver treino</button>`).join('')}</div>`:ab?'':'<button class="b" data-a="trocar">Registrar um treino feito</button>'}</div>`;
+ const ab=aberta(),fe=L.feitas(sessoes()).filter(s=>s.data===D),tk=k=>ficha().find(t=>t.k===k);
+ const hero=(c,t,h)=>`<div class="hero ${c}">${t?figura(t):''}<div class="pilha">${h}</div></div>`;
+ if(D!==hoje())return `<div class="card pilha todo">${hero(fe.length?'verm':'cinza',fe[0]&&tk(fe[0].k),`<h2>${fe.length?esc(fe.map(s=>nomeT(s.k)).join(' e ')):'Nenhum treino neste dia'}</h2>${fe.length?`<div class="lin">${fe.map(s=>`<button class="b" data-a="verSessao" data-v="${s.id}">Ver treino</button>`).join('')}</div>`:ab?'':'<div class="lin"><button class="b" data-a="trocar">Registrar um treino feito</button></div>'}`)}</div>`;
  const px=L.fila(ficha(),sessoes())[0],folga=descansoDias().includes(L.dow(D));
- let h;
- if(ab)h=`<h2>${esc(nomeT(ab.k))} em andamento</h2><p class="mut">Começou ${ab.data===hoje()?'às '+new Date(ab.ini).toTimeString().slice(0,5):dlonga(ab.data).toLowerCase()}</p><div class="lin"><a class="b p g" style="text-decoration:none" href="#treino">Continuar treino</a></div>`;
- else if(!px)h='<h2>Sua ficha está vazia</h2><p>Adicione treinos em Estratégia.</p>';
- else if(fe.length)h=`<h2>${esc(fe.map(s=>nomeT(s.k)).join(' e '))} concluído</h2><p>O próximo é ${esc(px.n)}.</p><div class="lin"><button class="b" data-a="verSessao" data-v="${fe[fe.length-1].id}">Ver treino</button><button class="b t" data-a="comecar" data-v="${px.k}">Adiantar o próximo</button></div>`;
- else if(folga)h=`<h2>Dia de descanso</h2><p>${proxDia()} é ${esc(px.n)}.</p><div class="lin"><button class="b" data-a="comecar" data-v="${px.k}">Treinar mesmo assim</button></div>`;
- else h=`<div><h2>${esc(px.n)}</h2><p class="mut">${resumo(px)}</p></div><div class="lin"><button class="b p g" data-a="comecar" data-v="${px.k}">Começar treino</button></div><div class="lin"><button class="b t" data-a="trocar">Trocar treino</button><button class="b t" data-a="pular" data-v="${px.k}">Pular este</button></div>`;
- return `<div class="card pilha todo">${h}${semana()}</div>`;
+ let h,fora='';
+ if(ab)h=hero('verm',tk(ab.k),`<div><p>Em andamento</p><h2>${esc(nomeT(ab.k))}</h2><p>Começou ${ab.data===hoje()?'às '+new Date(ab.ini).toTimeString().slice(0,5):dlonga(ab.data).toLowerCase()}</p></div><div class="lin"><a class="b g" style="text-decoration:none" href="#treino">Continuar treino</a></div>`);
+ else if(!px)h=hero('cinza',null,'<h2>Sua ficha está vazia</h2><p>Adicione treinos em Estratégia.</p>');
+ else if(fe.length){h=hero('feito',tk(fe[0].k),`<div><p>Concluído</p><h2>${esc(fe.map(s=>nomeT(s.k)).join(' e '))}</h2><p>O próximo é ${esc(px.n)}.</p></div><div class="lin"><button class="b" data-a="verSessao" data-v="${fe[fe.length-1].id}">Ver treino</button></div>`);fora=`<button class="b t" data-a="comecar" data-v="${px.k}">Adiantar o próximo</button>`}
+ else if(folga)h=hero('cinza',px,`<div><h2>Dia de descanso</h2><p>${proxDia()} é ${esc(px.n)}.</p></div><div class="lin"><button class="b" data-a="comecar" data-v="${px.k}">Treinar mesmo assim</button></div>`);
+ else{h=hero('verm',px,`<div><h2>${esc(px.n)}</h2><p>${resumo(px)}</p></div><div class="lin"><button class="b g" data-a="comecar" data-v="${px.k}">Começar treino</button></div>`);fora=`<button class="b t" data-a="trocar">Trocar treino</button><button class="b t" data-a="pular" data-v="${px.k}">Pular este</button>`}
+ return `<div class="card pilha todo">${h}${semana()}${fora?`<div class="lin">${fora}</div>`:''}</div>`;
 }
 function cartaoBal(){
  const {v,calc}=bal(D),t=BAL.filter(([k])=>v[k]!==undefined),u=Object.keys(porData('d_')).filter(d=>d<D&&dia(d).peso).sort().pop();
  const dl=v.peso&&u?v.peso-dia(u).peso:null;
- return `<div class="card pilha"><div class="cab"><h3>Balança</h3>${t.length?`<span class="mut peq">${t.length} de ${BAL.length} campos</span>`:''}</div>
+ return `<div class="card pilha"><div class="cab"><h3>${disco('peso')}Balança</h3>${t.length?`<span class="mut peq">${t.length} de ${BAL.length} campos</span>`:''}</div>
  ${v.peso?`<div class="val num">${fmt(v.peso,1)} <small>kg</small></div>${dl!==null?`<p class="mut peq num">${Math.abs(dl)<.05?'Igual a':(dl>0?'+':'−')+fmt(Math.abs(dl),1)+' kg desde'} ${dcurta(u)}</p>`:''}`:`<p class="mut">${u?`Última pesagem: ${fmt(dia(u).peso,1)} kg, em ${dcurta(u)}.`:'Nenhuma pesagem ainda.'}</p>`}
  ${t.length>1?`<details><summary>Ver todos os dados</summary><ul class="linhas">${t.map(([k,n,un,,,dc])=>`<li><span>${n}${calc[k]!==undefined?' <span class="mut peq">calculado</span>':''}</span><b class="num">${fmt(v[k],dc)} ${un}</b></li>`).join('')}</ul></details>`:''}
  <button class="b ${v.peso?'':'p'}" data-a="pesar">${t.length?'Editar dados da balança':'Registrar balança'}</button></div>`;
@@ -240,9 +258,8 @@ function dlgEscreve(v,i){ // v = refeição já escolhida; i = posição da refe
 }
 function cartaoComida(){
  const x=dia(D),m=meta(),kc=soma(D,'k'),pr=soma(D,'p'),pd=planoDia(D),ks=pd?pd.ref.map(r=>r.k):[],extra=(x.comida||[]).map((c,i)=>({...c,i})).filter(c=>!ks.includes(c.r));
- return `<div class="card pilha"><div class="cab"><h3>Alimentação</h3></div>
-  <div class="duas"><div class="val med2 num">${fmt(kc)} <small>de ${fmt(m.kcal)} kcal</small></div><div class="val med2 num">${fmt(pr)} <small>de ${fmt(m.prot)} g prot.</small></div></div>
-  <div class="duas">${bar(kc,m.kcal,'var(--aco)')}${bar(pr,m.prot,'var(--amar)')}</div>
+ return `<div class="card pilha"><div class="cab"><h3>${disco('prot')}Alimentação</h3></div>
+  <div class="duas">${anel('kc',kc,m.kcal,'#33a453','kcal')}${anel('pr',pr,m.prot,'var(--amar)','g de proteína')}</div>
   ${saldoTxt()}<button class="b" data-a="escreve">Escrever o que comi</button>
   ${pd?`<ul class="linhas refs">${pd.ref.map(r=>{const c=comeu(D,r.k);return `<li><details><summary><span><b>${r.n}</b><br><span class="mut peq num">${fmt(c?c.k:r.kcal)} kcal, ${fmt(c?c.p:r.p)} g de proteína</span></span></summary><p class="peq" style="padding-bottom:8px">${c?.t?itensMeus(c):itensTxt(r)}</p><button class="b t m" data-a="${c?.t?'escreveMuda':'escreve'}" data-v="${c?.t?x.comida.indexOf(c):r.k}">${c?.t?'Mudar':'Comi diferente'}</button></details><button class="ck" data-a="comi" data-v="${r.k}" aria-pressed="${!!c}" aria-label="Comi: ${r.n}">${okS}</button></li>`}).join('')}</ul>`:`<p>Escolha os alimentos que você come e o app monta o cardápio do mês.</p><a class="b p" style="text-decoration:none" href="#cardapio">Montar cardápio</a>`}
   <details><summary>${pd?'Já sei as calorias':'Somar calorias à mão'}</summary><form class="lin" data-f="comida" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:1">Calorias<input name="k" inputmode="numeric" autocomplete="off"></label><label style="flex:1">Proteína (g)<input name="p" inputmode="numeric" autocomplete="off"></label><button class="b" style="min-height:48px">Somar</button></form></details>
@@ -275,8 +292,8 @@ function vHoje(){
  const um=Object.keys(porData('m_')).sort().pop(),falta=um?14-L.diff(hoje(),um):0;
  return `<div class="grade">${cartaoTreino()}
  ${cartaoIntenso()}
- <div class="card pilha"><div class="cab"><h3>Água</h3>${ag?'<button class="b t m" data-a="aguaDesfaz">Tirar último copo</button>':''}</div>
-  <div class="val num">${fmt(ag/1000,2)||'0'} <small>de ${fmt(m.agua/1000,1)} L</small></div>${bar(ag,m.agua,'var(--azul)')}
+ <div class="card pilha tanque ${ag>=m.agua?'cheio':''}" style="--p:${Math.min(1,ag/m.agua).toFixed(3)}"><div class="onda" aria-hidden="true"><svg viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20q75-20 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0V40H0z"/></svg></div><div class="cab"><h3>${disco('agua')}Água</h3>${ag?'<button class="b t m" data-a="aguaDesfaz">Tirar último copo</button>':''}</div>
+  <div class="val num">${num('agua',ag,'l')} <small>de ${fmt(m.agua/1000,1)} L</small></div>
   <div class="lin">${[200,300,500].map(v=>`<button class="b" style="flex:1" data-a="agua" data-v="${v}">+${v} ml</button>`).join('')}</div></div>
  ${cartaoBal()}
  ${cartaoComida()}
@@ -396,11 +413,11 @@ function vTreino(){
   <h2 class="titulo">Últimos treinos</h2><div class="card">${h.length?`<ul class="linhas">${h.slice(0,20).map(x=>`<li><span><b>${esc(nomeT(x.k))}</b><br><span class="mut peq">${dlonga(x.data)}${x.st==='pulada'?', pulado':x.dur?`, ${x.dur} min`:''}</span></span><button class="b m" data-a="verSessao" data-v="${x.id}">Ver</button></li>`).join('')}</ul>`:'<p class="mut">Os treinos concluídos aparecem aqui.</p>'}</div>`;
  }
  const feito=(s.ex||[]).flatMap(e=>e.s).filter(x=>x.ok).length,tot=(s.ex||[]).flatMap(e=>e.s).length;
- return `<div class="pilha"><div class="cab" style="margin:4px 0 0"><h2>${esc(nomeT(s.k))}</h2><span class="num mut" id="crono"></span></div>
+ return `<div class="pilha"><div class="prog"><div class="cab" style="margin:0"><h2>${esc(nomeT(s.k))}</h2><span class="num mut" id="crono"></span></div>${s.ex?bar(feito,tot,'var(--verm)'):''}</div>
  ${s.ex?`<p class="mut">${feito} de ${tot} séries feitas${s.retro||s.data!==hoje()?`, treino de ${dlonga(s.data).toLowerCase()}`:''}</p>
  <p class="mut peq">Aqueça 5 min e faça uma série leve antes do primeiro exercício.</p>
  <div class="grade">${s.ex.map((e,i)=>{const u=L.historico(sessoes(),e.id).pop();
-  return `<div class="card exe ${e.s.length&&e.s.every(x=>x.ok)?'fim':''}" data-key="${e.id}"><div class="cab" style="margin:0"><h3>${esc(e.n)}</h3>${GUIA[e.id]?`<button class="b t m" data-a="guia" data-v="${e.id}">Como fazer</button>`:''}</div><p class="sug">${sugTxt(e,e.sug)}</p>${e.dica?`<p class="dica mut peq">${esc(e.dica)}</p>`:''}
+  return `<div class="card exe ${e.s.length&&e.s.every(x=>x.ok)?'fim':''}" data-key="${e.id}"><div class="exc">${GUIA[e.id]?`<button class="mini" data-a="guia" data-v="${e.id}" aria-label="Como fazer: ${esc(e.n)}">${desenho(e.id,GUIA[e.id].l.length,'')}<span>Como fazer</span></button>`:''}<h3>${esc(e.n)}</h3></div><p class="sug">${sugTxt(e,e.sug)}</p>${e.dica?`<p class="dica mut peq">${esc(e.dica)}</p>`:''}
   ${u?`<p class="mut peq num">Última vez, ${dcurta(u.data)}: ${u.s.map(serieTxt).join(', ')}${un(e)}</p>`:''}
   <p class="mut peq">${faixa(e)}, ${mmss(e.desc)} de descanso</p><div class="ser h"><span></span><span>${e.pc?'kg (opcional)':'kg'}</span><span>${e.u==='seg'?'Segundos':'Repetições'}</span><span></span></div>
   ${e.s.map((x,j)=>`<div class="ser ${x.ok?'ok':''}"><b class="mut">${j+1}</b>${inp(`ser:${i}:${j}:kg`,fmt(x.kg,2),{al:`Carga da série ${j+1}, ${e.n}`})}${inp(`ser:${i}:${j}:r`,x.r??'',{int:1,al:`${e.u==='seg'?'Segundos':'Repetições'} da série ${j+1}, ${e.n}`})}<button class="ck" data-a="serie" data-v="${i}:${j}" aria-pressed="${!!x.ok}" aria-label="Série ${j+1} de ${esc(e.n)} feita">${okS}</button></div>`).join('')}
@@ -410,15 +427,20 @@ function vTreino(){
  <div class="lin"><button class="b p g" data-a="concluir">Concluir treino</button></div><button class="b t r" data-a="descartar">Descartar este treino</button></div>`;
 }
 let fimDesc=0,tocou=true,trava=null;
-function descanso(s){fimDesc=Date.now()+s*1000;tocou=false;tique()}
+let descTot=1;
+function descanso(s){descTot=s;fimDesc=Date.now()+s*1000;tocou=false;tique()}
 function tique(){
  const r=(fimDesc-Date.now())/1000,on=r>0;
- $('desca').hidden=!on;$('toast').classList.toggle('alto',on);$('tela').classList.toggle('desc',on);if(on)$('descaT').textContent=mmss(Math.ceil(r));
+ $('desca').hidden=!on;$('toast').classList.toggle('alto',on);$('tela').classList.toggle('desc',on);if(on){$('descaT').textContent=mmss(Math.ceil(r));descTot=Math.max(descTot,r);$('desca').style.setProperty('--r',(r/descTot).toFixed(3))}
  if(!on&&!tocou){tocou=true;if(r>-5){som('desc');navigator.vibrate?.([200,100,200])}}
  const s=aberta(),c=$('crono');if(s&&c)c.textContent=s.retro||Date.now()-s.ini>144e5?'':mmss((Date.now()-s.ini)/1000);
 }
 async function tela(){ // mantém a tela acesa durante o treino
  try{if(aberta()&&document.visibilityState==='visible'){if(!trava||trava.released)trava=await navigator.wakeLock?.request('screen')}else{await trava?.release();trava=null}}catch(e){}
+}
+function festa(){
+ const c=['var(--verm)','#2f80d8','var(--amar)','#33a453'],h=[92,78,64,50],l=c.map((x,i)=>`<div class="pl on nova" style="--h:${h[i]}px;--c:${x};--d:${150+i*130}ms"></div>`).join('');
+ return `<div class="festa" aria-hidden="true">${[...Array(26)].map((_,i)=>`<i style="--x:${(i*37%100)}%;--c:${c[i%4]};--d:${500+i*41%500}ms;--g:${(i*83%360)}deg;--v:${1100+i*67%800}ms"></i>`).join('')}<div class="barra"><div class="lado e">${l}</div><div class="pino"></div><div class="lado d">${l}</div></div></div>`;
 }
 function concluir(certo){
  const s=aberta(),ok=(s.ex||[]).flatMap(e=>e.s).filter(x=>x.ok).length,tot=(s.ex||[]).flatMap(e=>e.s).length;
@@ -430,7 +452,7 @@ function concluir(certo){
  const vol=(s.ex||[]).flatMap(e=>e.s).reduce((a,x)=>a+(x.ok?(x.kg||0)*(x.r||0):0),0);
  const sobe=(s.ex||[]).map(e=>[e,L.sugestao(sessoes(),e,hoje())]).filter(([e,g])=>g.tipo==='sobe'&&e.s.some(x=>x.ok));
  D=velho?s.data:hoje();location.hash='hoje';pinta();som('fim');
- abre(`<h2>${esc(nomeT(s.k))} concluído</h2><div class="duas" style="margin:16px 0">${d.dur?`<div class="val num">${d.dur} <small>min</small></div>`:''}${s.ex?`<div class="val num">${ok} <small>séries</small></div>`:`<div class="val num">${s.min} <small>min de cardio</small></div>`}</div>${vol?`<p>Você levantou ${fmt(vol)} kg no total, somando todas as séries.</p>`:''}
+ abre(`${festa()}<h2>${esc(nomeT(s.k))} concluído</h2><div class="duas" style="margin:16px 0">${d.dur?`<div class="val num">${d.dur} <small>min</small></div>`:''}${s.ex?`<div class="val num">${ok} <small>séries</small></div>`:`<div class="val num">${s.min} <small>min de cardio</small></div>`}</div>${vol?`<p>Você levantou ${fmt(vol)} kg no total, somando todas as séries.</p>`:''}
  ${sobe.length?`<h3 style="margin:16px 0 4px">Na próxima, suba a carga</h3><ul class="linhas">${sobe.map(([e,g])=>`<li><span>${esc(e.n)}</span><b class="num" style="white-space:nowrap">${fmt(g.de,2)} para ${fmt(g.kg,2)} kg</b></li>`).join('')}</ul>`:''}<div class="pe"><button class="b p" data-a="fecha">Fechar</button></div>`);
 }
 
@@ -676,7 +698,11 @@ $('arq').addEventListener('change',async e=>{
 });
 
 /* ---------- navegação e nuvem ---------- */
-function rota(){const h=location.hash.slice(1);const n=VISTAS[h]?h:'hoje';if(n!=='hoje')D=hoje();if(n!=='cardapio')escolhe=null;if(n!==vista){vista=n;scrollTo(0,0)}pinta()}
+function rota(){
+ const v=location.hash.slice(1),k=Object.keys(VISTAS),n=VISTAS[v]?v:'hoje';
+ if(n!==vista&&document.startViewTransition&&!calmo()&&!$('dlg').open&&conf().perfil&&document.visibilityState==='visible'){document.documentElement.dataset.vai=k.indexOf(n)>k.indexOf(vista)?'d':'e';const t=document.startViewTransition(()=>vaiPara(n));t.ready.catch(()=>{});t.finished.catch(()=>{})}
+ else vaiPara(n)}
+function vaiPara(n){if(n!=='hoje')D=hoje();if(n!=='cardapio')escolhe=null;if(n!==vista){vista=n;scrollTo(0,0)}pinta()}
 addEventListener('hashchange',rota);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(vista==='evolucao')ligaGraficos()},150)});
 function pedeCodigo(){$('login').hidden=false}
