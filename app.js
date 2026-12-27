@@ -220,7 +220,7 @@ function escPrevia(){
  // mudou a quantidade no texto: a correção em gramas daquele item deixa de valer
  const base=Object.fromEntries(L.lerComida(f.t.value).itens.map(i=>[i.id,i.g]));if(esc1.base)for(const k in esc1.aj)if(base[k]!==esc1.base[k])delete esc1.aj[k];esc1.base=base;
  const r=L.lerComida(f.t.value,esc1.aj);
- $('escP').innerHTML=(r.itens.length?`<ul class="linhas">${r.itens.map(i=>`<li><span><b>${esc(i.n)}</b><br><span class="mut peq num"><span data-q="${i.id}">${i.media?'porção média, '+i.q:i.q}</span>, <span data-kc="${i.id}">${fmt(i.kcal)}</span> kcal</span></span><label class="gr"><input data-g="${i.id}" inputmode="numeric" autocomplete="off" value="${i.g}" aria-label="Quantidade de ${esc(i.n)}">${/ml\)?$/.test(i.q)?'ml':'g'}</label></li>`).join('')}</ul>`:'')
+ $('escP').innerHTML=(r.itens.length?`<ul class="linhas">${r.itens.map(i=>`<li><span><b>${esc(i.n)}</b><br><span class="mut peq num"><span data-q="${i.id}">${i.media?'porção média, '+i.q:i.q}</span>, <span data-kc="${i.id}">${fmt(i.kcal)}</span> kcal</span></span><label class="gm"><input data-g="${i.id}" inputmode="numeric" autocomplete="off" value="${i.g}" aria-label="Quantidade de ${esc(i.n)}">${/ml\)?$/.test(i.q)?'ml':'g'}</label></li>`).join('')}</ul>`:'')
  +(r.nao.length?`<p class="naosei">Não conheço: ${esc(r.nao.join(', '))}. Tente outro nome ou some as calorias à mão.</p>`:'')+'<div id="escT"></div>';escTotal();
 }
 function escTotal(){
@@ -355,11 +355,44 @@ function cartaoMeta(){
  ${!intenso()&&conf().pesoMetas&&Math.abs(conf().pesoMetas-p)>=3?`<p>Seu peso mudou ${fmt(Math.abs(conf().pesoMetas-p),1)} kg desde o último cálculo das metas.</p><button class="b p" data-a="recalc">Recalcular calorias e proteína</button>`:''}
  <button class="b" data-a="metaPeso">Mudar meta</button></div>`;
 }
+/* ---------- guia dos exercícios ---------- */
+const GUIA=window.GUIA||{},LARGOS=new Set(['leg-press','mesa-flexora','remada-baixa','remada-maquina','elevacao-quadril','abdominal']);
+const desenho=(k,n,alt)=>`<span class="des" role="img" aria-label="${esc(alt)}" style="--i:url('guia/${GUIA[k].d||k}-${n}.webp')"></span>`;
+const listaT=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+function dlgGuia(k,nome){
+ const g=GUIA[k];if(!g)return;const t=ficha().find(t=>t.ex.some(e=>e.id===k)),i=t?t.ex.findIndex(e=>e.id===k):-1,e=t?.ex[i],com=t?t.ex.filter(x=>GUIA[x.id]):[],p=com.findIndex(x=>x.id===k),n=nome||e?.n||'';
+ abre(`<div class="pilha guia"><div><h2>${esc(n)}</h2><p class="mut">${esc(g.m)}</p></div>
+ ${g.l.length?`<div class="cena ${g.l.length===1?'uma':LARGOS.has(k)?'larga':''}">${g.l.map((l,j)=>`<figure>${desenho(k,j+1,`${n}: ${l}`)}<figcaption>${g.l.length>1?`${j+1}. `:''}${esc(l)}</figcaption></figure>`).join('')}</div>`:''}${g.o?`<p class="mut peq">${esc(g.o)}</p>`:''}
+ ${e?`<p class="peq">Na sua ficha: ${faixa(e)}, com ${mmss(e.desc)} de descanso.</p>`:''}
+ <div><h3>Como fazer</h3><ol>${listaT(g.c)}</ol></div><div><h3>Evite</h3><ul>${listaT(g.e)}</ul></div><div><h3>Onde você deve sentir</h3><p>${esc(g.s)}</p></div></div>
+ <div class="pe">${!aberta()&&com.length>1?`<button class="b" data-a="guia" data-v="${com[(p+1)%com.length].id}">Próximo</button>`:''}<button class="b p" data-a="fecha">Entendi</button></div>`);
+}
+function dlgMusculo(){
+ const m=meta(),refs=planoDia(hoje())?.ref.length,kg=pesoAtual()*.01;
+ const x=[['Mantenha a carga','É o ponto mais importante. O peso alto avisa o corpo que o músculo ainda é necessário. Se o cansaço apertar, faça uma série a menos, mas não troque por halteres leves.'],
+ ['Pare perto do limite','Termine cada série quando sobrarem 1 ou 2 repetições. Ir até falhar em tudo só atrasa a recuperação.'],
+ [`Coma ${fmt(m.prot)} g de proteína por dia`,`${refs&&refs<4?'Como você faz poucas refeições, capriche no almoço e no jantar: é neles que entra quase toda a proteína. ':''}Frango, ovo, carne magra, peixe e iogurte resolvem.`],
+ [`Não coma menos que ${fmt(m.kcal)} kcal`,'Cortar mais que isso acelera a balança, mas a parte extra vem do músculo e da energia para treinar.'],
+ [`Perca até ${fmt(kg,1)} kg por semana`,'Esse é cerca de 1% do seu peso. Na primeira semana cai mais por causa da água. Depois disso, mais rápido que o limite é sinal de alerta.'],
+ ['Musculação antes, esteira depois','Assim você usa a força onde ela importa. A esteira fica em ritmo de conversa, para não roubar a recuperação.'],
+ ['Dê 48 horas para cada músculo','A ficha já separa superior e inferior. Não repita o mesmo treino no dia seguinte.'],
+ ['Durma de 7 a 9 horas','É dormindo que o músculo se recupera. Pouco sono aumenta a fome e derruba a força.']];
+ abre(`<div class="pilha guia"><h2>Como não perder músculo</h2><p>Comendo menos, o corpo pode usar gordura ou músculo como energia. Estes pontos fazem ele escolher a gordura.</p><ol class="regras">${x.map(([a,b])=>`<li><b>${esc(a)}</b><p>${esc(b)}</p></li>`).join('')}</ol>
+ <div><h3>Sinais de que algo está errado</h3><ul>${listaT(['As cargas caem em dois treinos seguidos do mesmo tipo.','O peso desce rápido por duas semanas seguidas.','Você sente fraqueza, tontura ou cansaço que não passa com descanso.'])}</ul><p style="margin-top:8px">${intenso()?'A conferência da semana, em Estratégia, compara seu peso e suas cargas e avisa quando for hora de comer mais.':'Se acontecer, coma um pouco mais por uma semana e veja se a força volta.'} Com tontura ou fraqueza forte, pare e procure um médico.</p></div></div><div class="pe"><button class="b p" data-a="fecha">Entendi</button></div>`);
+}
+function cartaoGuia(){
+ const ts=ficha().map(t=>({n:t.n,ex:t.ex.filter(e=>GUIA[e.id])})).filter(t=>t.ex.length);
+ return `<h2 class="titulo">Como fazer cada exercício</h2><button class="destaque" data-a="musculo"><b>Como não perder músculo</b><span>Carga, proteína, descanso e os sinais de alerta</span></button>
+ <div class="card">${ts.map((t,i)=>`<details ${i?'':'open'} data-key="g${i}"><summary>${esc(t.n)}</summary><div class="gal">${t.ex.map(e=>`<button data-a="guia" data-v="${e.id}">${desenho(e.id,GUIA[e.id].l.length,'')}<span>${esc(e.n)}</span></button>`).join('')}</div></details>`).join('')}
+ <details data-key="gc"><summary>Esteira</summary><button class="b" style="margin:4px 0 10px" data-a="guia" data-v="esteira">Como fazer a esteira</button></details>
+ <p class="mut peq">Desenhos: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>. Prancha: utkb, em <a href="https://wger.de" target="_blank" rel="noopener">wger.de</a>. Licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>, com cores e tamanho adaptados.</p></div>`;
+}
 function vTreino(){
  const s=aberta();
  if(!s){
   const f=L.fila(ficha(),sessoes()),h=sessoes().filter(x=>x.st!=='aberta').sort((a,b)=>b.fim-a.fim);
   return `${cartaoFase()}<h2 class="titulo">Sua fila de treinos</h2><div class="card"><ul class="linhas">${f.map((t,i)=>`<li><button class="b t" style="padding-left:0;text-align:left;display:block" data-a="verFicha" data-v="${t.k}"><b>${esc(t.n)}</b></button><span class="mut peq" style="flex:1;text-align:right">${duracao(t,j=>L.nSeries(estr(),semanaN(),j))} min</span><button class="b m ${i?'':'p'}" data-a="comecar" data-v="${t.k}">Começar</button></li>`).join('')||'<li>A ficha está vazia. Adicione treinos em Estratégia.</li>'}</ul></div>
+  ${cartaoGuia()}
   <h2 class="titulo">Últimos treinos</h2><div class="card">${h.length?`<ul class="linhas">${h.slice(0,20).map(x=>`<li><span><b>${esc(nomeT(x.k))}</b><br><span class="mut peq">${dlonga(x.data)}${x.st==='pulada'?', pulado':x.dur?`, ${x.dur} min`:''}</span></span><button class="b m" data-a="verSessao" data-v="${x.id}">Ver</button></li>`).join('')}</ul>`:'<p class="mut">Os treinos concluídos aparecem aqui.</p>'}</div>`;
  }
  const feito=(s.ex||[]).flatMap(e=>e.s).filter(x=>x.ok).length,tot=(s.ex||[]).flatMap(e=>e.s).length;
@@ -367,7 +400,7 @@ function vTreino(){
  ${s.ex?`<p class="mut">${feito} de ${tot} séries feitas${s.retro||s.data!==hoje()?`, treino de ${dlonga(s.data).toLowerCase()}`:''}</p>
  <p class="mut peq">Aqueça 5 min e faça uma série leve antes do primeiro exercício.</p>
  <div class="grade">${s.ex.map((e,i)=>{const u=L.historico(sessoes(),e.id).pop();
-  return `<div class="card exe ${e.s.length&&e.s.every(x=>x.ok)?'fim':''}" data-key="${e.id}"><h3>${esc(e.n)}</h3><p class="sug">${sugTxt(e,e.sug)}</p>${e.dica?`<p class="dica mut peq">${esc(e.dica)}</p>`:''}
+  return `<div class="card exe ${e.s.length&&e.s.every(x=>x.ok)?'fim':''}" data-key="${e.id}"><div class="cab" style="margin:0"><h3>${esc(e.n)}</h3>${GUIA[e.id]?`<button class="b t m" data-a="guia" data-v="${e.id}">Como fazer</button>`:''}</div><p class="sug">${sugTxt(e,e.sug)}</p>${e.dica?`<p class="dica mut peq">${esc(e.dica)}</p>`:''}
   ${u?`<p class="mut peq num">Última vez, ${dcurta(u.data)}: ${u.s.map(serieTxt).join(', ')}${un(e)}</p>`:''}
   <p class="mut peq">${faixa(e)}, ${mmss(e.desc)} de descanso</p><div class="ser h"><span></span><span>${e.pc?'kg (opcional)':'kg'}</span><span>${e.u==='seg'?'Segundos':'Repetições'}</span><span></span></div>
   ${e.s.map((x,j)=>`<div class="ser ${x.ok?'ok':''}"><b class="mut">${j+1}</b>${inp(`ser:${i}:${j}:kg`,fmt(x.kg,2),{al:`Carga da série ${j+1}, ${e.n}`})}${inp(`ser:${i}:${j}:r`,x.r??'',{int:1,al:`${e.u==='seg'?'Segundos':'Repetições'} da série ${j+1}, ${e.n}`})}<button class="ck" data-a="serie" data-v="${i}:${j}" aria-pressed="${!!x.ok}" aria-label="Série ${j+1} de ${esc(e.n)} feita">${okS}</button></div>`).join('')}
@@ -534,6 +567,8 @@ const A={
  dia(v){const n=L.addDias(D,+v);if(n<=hoje())D=n;if(vista!=='hoje')location.hash='hoje'},
  agua(v){const x=dia(D);salvaDia(D,{agua:(x.agua||0)+ +v,copos:[...(x.copos||[]),+v]});som('toque')},
  aguaDesfaz(){const x=dia(D),c=[...(x.copos||[])],u=c.pop()||x.agua;salvaDia(D,{agua:Math.max(0,x.agua-u)||null,copos:c.length?c:null})},
+ guia(v){dlgGuia(v,v==='esteira'?'Esteira inclinada':'')},
+ musculo(){dlgMusculo()},
  escreve(v){dlgEscreve(v)},
  escreveMuda(v){dlgEscreve(null,+v)},
  comi(v){const d=D,c=dia(d).comida||[],r=planoDia(d).ref.find(r=>r.k===v);if(comeu(d,v)){const n=c.filter(x=>x.r!==v);salvaDia(d,{comida:n.length?n:null});if(comeuT(c,v))toast('Refeição desmarcada.',()=>salvaDia(d,{comida:c}))}else{salvaDia(d,{comida:[...c,{r:v,n:r.n,k:r.kcal,p:r.p}]});som('serie')}},
