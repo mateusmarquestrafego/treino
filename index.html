@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino</title>
+<meta name="theme-color" content="#1a1d20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><div class="wrap" id="topo"></div></header>
+<main class="wrap" id="tela"></main>
+<div class="desca" id="desca" hidden><div><span>Descanso</span><b class="num" id="descaT"></b><button class="b m" data-a="descMais">+30 s</button><button class="b m" data-a="descFim">Pular</button></div></div>
+<nav aria-label="Telas" id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div class="cheia" id="boas" hidden></div>
+<div class="cheia" id="login" hidden>
+  <form class="pilha" id="lForm"><h1>Treino</h1>
+    <p>Digite o código pessoal, o mesmo do Fluxo. Só precisa uma vez em cada aparelho.</p>
+    <label>Código pessoal<input id="lCode" type="password" autocomplete="current-password"></label>
+    <button class="b p" id="lBtn">Entrar</button><p class="erro" id="lErr" role="alert"></p></form>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="tMsg"></span><button id="tUndo" hidden>Desfazer</button></div>
+<input type="file" id="arq" accept="application/json,.json" hidden>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
