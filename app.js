@@ -203,15 +203,50 @@ function plano(d){ // cardápio do mês da data, refeito só quando algo muda
 }
 const planoDia=d=>plano(d)?.dias[(L.dow(d)+6)%7];
 const comeu=(d,k)=>(dia(d).comida||[]).find(c=>c.r===k);
+const comeuT=(c,v)=>c.some(x=>x.r===v&&x.t);
 const itensTxt=r=>r.itens.map(i=>`${esc(i.n)}, ${i.q}`).join('<br>');
+// Refeição escrita pela pessoa: guarda o texto (t) e as gramas corrigidas (aj); as calorias ficam em k e p.
+const itensMeus=c=>L.lerComida(c.t,c.aj).itens.map(i=>`${esc(i.n)}, ${i.q}`).join('<br>');
+function saldoTxt(){
+ const kc=soma(D,'k');if(!kc)return '';
+ const m=meta(),min=intenso()&&D>=conf().desde?esteiraFeita(D):0,g=L.gastoDia(perfil(),min),s=kc-g,hj=D===hoje(),falta=m.kcal-kc;
+ const sal=v=>(v<0?'−':'+')+fmt(Math.abs(v))+' kcal';
+ return `<div><ul class="linhas"><li><span>${hj?'Gasto até o fim do dia':'Gasto do dia'}${min?`<br><span class="mut peq">com ${min} min de esteira</span>`:''}</span><b class="num">${fmt(g)} kcal</b></li><li><span>${hj?'Comi até agora':'Comi'}</span><b class="num">${fmt(kc)} kcal</b></li><li><span>Saldo do dia</span><b class="num saldo">${sal(s)}</b></li></ul>
+ <p class="mut peq">${falta>m.kcal*.05?(hj?`Ainda faltam ${fmt(falta)} kcal para a sua meta. Comendo tudo, o dia fecha em ${sal(m.kcal-g)}.`:`Ficou ${fmt(falta)} kcal abaixo da meta. Comer menos que ela não acelera a perda de gordura por muito tempo e custa músculo.`):falta<-m.kcal*.05?`Passou ${fmt(-falta)} kcal da meta.`:'Dentro da sua meta de calorias.'} O gasto é uma estimativa.</p></div>`;
+}
+let esc1=null; // refeição que está sendo escrita: {i: posição se for edição, aj}
+function escPrevia(){
+ const f=document.querySelector('#dlg [data-f=escrevi]');if(!f)return;
+ // mudou a quantidade no texto: a correção em gramas daquele item deixa de valer
+ const base=Object.fromEntries(L.lerComida(f.t.value).itens.map(i=>[i.id,i.g]));if(esc1.base)for(const k in esc1.aj)if(base[k]!==esc1.base[k])delete esc1.aj[k];esc1.base=base;
+ const r=L.lerComida(f.t.value,esc1.aj);
+ $('escP').innerHTML=(r.itens.length?`<ul class="linhas">${r.itens.map(i=>`<li><span><b>${esc(i.n)}</b><br><span class="mut peq num"><span data-q="${i.id}">${i.media?'porção média, '+i.q:i.q}</span>, <span data-kc="${i.id}">${fmt(i.kcal)}</span> kcal</span></span><label class="gr"><input data-g="${i.id}" inputmode="numeric" autocomplete="off" value="${i.g}" aria-label="Quantidade de ${esc(i.n)}">${/ml\)?$/.test(i.q)?'ml':'g'}</label></li>`).join('')}</ul>`:'')
+ +(r.nao.length?`<p class="naosei">Não conheço: ${esc(r.nao.join(', '))}. Tente outro nome ou some as calorias à mão.</p>`:'')+'<div id="escT"></div>';escTotal();
+}
+function escTotal(){
+ const f=document.querySelector('#dlg [data-f=escrevi]'),r=L.lerComida(f.t.value,esc1.aj);
+ for(const i of r.itens){const k=document.querySelector(`[data-kc="${i.id}"]`),q=document.querySelector(`[data-q="${i.id}"]`);if(k)k.textContent=fmt(i.kcal);if(q)q.textContent=i.media?'porção média, '+i.q:i.q}
+ if(!r.itens.length){$('escT').innerHTML='';return}
+ const sai=(dia(D).comida||[]).filter((c,i)=>i===esc1.i||(f.r.value&&c.r===f.r.value)).reduce((a,c)=>a+(c.k||0),0),tot=soma(D,'k')-sai+r.kcal,min=intenso()&&D>=conf().desde?esteiraFeita(D):0,sd=tot-L.gastoDia(perfil(),min);
+ $('escT').innerHTML=`<div class="val num" style="margin-top:12px">${fmt(r.kcal)} <small>kcal, ${fmt(r.p)} g de proteína</small></div><p class="mut peq">O dia vai para ${fmt(tot)} de ${fmt(meta().kcal)} kcal, com saldo de ${sd<0?'−':'+'}${fmt(Math.abs(sd))} kcal.</p>`;
+}
+function dlgEscreve(v,i){ // v = refeição já escolhida; i = posição da refeição que está sendo mudada
+ const c=i!==undefined?dia(D).comida[i]:null,pd=planoDia(D),refs=pd?pd.ref:[];esc1={i,aj:{...(c?.aj||{})}};
+ const h=new Date().getHours(),pela=h<10?'cafe':h<15?'almoco':h<18?'lanche':'jantar',r=c?c.r||'':v||(refs.some(x=>x.k===pela)&&!comeu(D,pela)?pela:'');
+ abre(`<form class="pilha" data-f="escrevi"><h2>${c?'Mudar refeição':'O que você comeu?'}</h2><label>Escreva do seu jeito<textarea name="t" rows="3" placeholder="4 ovos, 2 conchas de arroz e alface">${esc(c?.t||'')}</textarea></label>
+ ${refs.length?`<label>Refeição<select name="r">${refs.map(x=>`<option value="${x.k}" ${r===x.k?'selected':''}>${x.n}</option>`).join('')}<option value="" ${r?'':'selected'}>Fora do cardápio</option></select></label>`:'<input type="hidden" name="r" value="">'}
+ <p class="mut peq">Conte também óleo, azeite, molho e bebida. Se você pesou, corrija as gramas ao lado de cada item.</p><div id="escP"></div><p class="erro" role="alert"></p>
+ <div class="pe" style="margin-top:0"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Salvar</button></div></form>`);escPrevia();
+}
 function cartaoComida(){
  const x=dia(D),m=meta(),kc=soma(D,'k'),pr=soma(D,'p'),pd=planoDia(D),ks=pd?pd.ref.map(r=>r.k):[],extra=(x.comida||[]).map((c,i)=>({...c,i})).filter(c=>!ks.includes(c.r));
  return `<div class="card pilha"><div class="cab"><h3>Alimentação</h3></div>
   <div class="duas"><div class="val med2 num">${fmt(kc)} <small>de ${fmt(m.kcal)} kcal</small></div><div class="val med2 num">${fmt(pr)} <small>de ${fmt(m.prot)} g prot.</small></div></div>
   <div class="duas">${bar(kc,m.kcal,'var(--aco)')}${bar(pr,m.prot,'var(--amar)')}</div>
-  ${pd?`<ul class="linhas refs">${pd.ref.map(r=>{const c=comeu(D,r.k);return `<li><details><summary><span><b>${r.n}</b><br><span class="mut peq num">${fmt(c?c.k:r.kcal)} kcal, ${fmt(c?c.p:r.p)} g de proteína</span></span></summary><p class="peq" style="padding-bottom:8px">${itensTxt(r)}</p></details><button class="ck" data-a="comi" data-v="${r.k}" aria-pressed="${!!c}" aria-label="Comi: ${r.n}">${okS}</button></li>`}).join('')}</ul>`:`<p>Escolha os alimentos que você come e o app monta o cardápio do mês.</p><a class="b p" style="text-decoration:none" href="#cardapio">Montar cardápio</a>`}
-  <details><summary>${pd?'Comi outra coisa':'Somar uma refeição'}</summary><form class="lin" data-f="comida" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:1">Calorias<input name="k" inputmode="numeric" autocomplete="off"></label><label style="flex:1">Proteína (g)<input name="p" inputmode="numeric" autocomplete="off"></label><button class="b" style="min-height:48px">Somar</button></form></details>
-  ${extra.length?`<ul class="linhas">${extra.map(c=>`<li><span class="num">${esc(c.n||'Fora do cardápio')}: ${fmt(c.k||0)} kcal, ${fmt(c.p||0)} g</span><button class="b t r m" data-a="comidaTira" data-v="${c.i}">Remover</button></li>`).join('')}</ul>`:''}</div>`;
+  ${saldoTxt()}<button class="b" data-a="escreve">Escrever o que comi</button>
+  ${pd?`<ul class="linhas refs">${pd.ref.map(r=>{const c=comeu(D,r.k);return `<li><details><summary><span><b>${r.n}</b><br><span class="mut peq num">${fmt(c?c.k:r.kcal)} kcal, ${fmt(c?c.p:r.p)} g de proteína</span></span></summary><p class="peq" style="padding-bottom:8px">${c?.t?itensMeus(c):itensTxt(r)}</p><button class="b t m" data-a="${c?.t?'escreveMuda':'escreve'}" data-v="${c?.t?x.comida.indexOf(c):r.k}">${c?.t?'Mudar':'Comi diferente'}</button></details><button class="ck" data-a="comi" data-v="${r.k}" aria-pressed="${!!c}" aria-label="Comi: ${r.n}">${okS}</button></li>`}).join('')}</ul>`:`<p>Escolha os alimentos que você come e o app monta o cardápio do mês.</p><a class="b p" style="text-decoration:none" href="#cardapio">Montar cardápio</a>`}
+  <details><summary>${pd?'Já sei as calorias':'Somar calorias à mão'}</summary><form class="lin" data-f="comida" style="align-items:flex-end;flex-wrap:nowrap"><label style="flex:1">Calorias<input name="k" inputmode="numeric" autocomplete="off"></label><label style="flex:1">Proteína (g)<input name="p" inputmode="numeric" autocomplete="off"></label><button class="b" style="min-height:48px">Somar</button></form></details>
+  ${extra.length?`<ul class="linhas">${extra.map(c=>`<li><span class="num">${esc(c.n||'Fora do cardápio')}: ${fmt(c.k||0)} kcal, ${fmt(c.p||0)} g</span>${c.t?`<button class="b t m" data-a="escreveMuda" data-v="${c.i}">Mudar</button>`:''}<button class="b t r m" data-a="comidaTira" data-v="${c.i}">Remover</button></li>`).join('')}</ul>`:''}</div>`;
 }
 const bar=(v,t,c)=>`<div class="med"><i style="--w:${Math.min(100,v/t*100)}%;--c:${c}"></i></div>`;
 let diaC=null,escolhe=null;
@@ -486,7 +521,12 @@ function leBal(f,erro){
  return o;
 }
 function previa(){const f=document.querySelector('[data-f=balanca]');if(!f)return;const {calc}=L.balanca(leBal(f),conf().perfil?.altura);for(const [k,,,,,dc] of BAL)f[k].placeholder=calc[k]!==undefined?fmt(calc[k],dc):''}
-document.addEventListener('input',e=>{if(e.target.form?.dataset.f==='balanca')previa()});
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.form?.dataset.f==='escrevi'){
+  if(el.name==='t')escPrevia();
+  else if(el.dataset.g){const n=numero(el.value,0);if(n===null||!(n>=0&&n<=5000))delete esc1.aj[el.dataset.g];else esc1.aj[el.dataset.g]=n;escTotal()}
+  else escTotal();return}
+ if(e.target.form?.dataset.f==='balanca')previa()});
 document.addEventListener('keydown',e=>{const f=e.target.form;if(e.key!=='Enter'||f?.dataset.f!=='balanca'||e.target.nodeName!=='INPUT')return;const i=BAL.findIndex(([k])=>k===e.target.name);if(i<BAL.length-1){e.preventDefault();f[BAL[i+1][0]].focus()}});
 const mudaS=f=>{const {id,...s}=structuredClone(aberta());f(s);grava(id,s)};
 const A={
@@ -494,7 +534,9 @@ const A={
  dia(v){const n=L.addDias(D,+v);if(n<=hoje())D=n;if(vista!=='hoje')location.hash='hoje'},
  agua(v){const x=dia(D);salvaDia(D,{agua:(x.agua||0)+ +v,copos:[...(x.copos||[]),+v]});som('toque')},
  aguaDesfaz(){const x=dia(D),c=[...(x.copos||[])],u=c.pop()||x.agua;salvaDia(D,{agua:Math.max(0,x.agua-u)||null,copos:c.length?c:null})},
- comi(v){const d=D,c=dia(d).comida||[],r=planoDia(d).ref.find(r=>r.k===v);if(comeu(d,v)){const n=c.filter(x=>x.r!==v);salvaDia(d,{comida:n.length?n:null})}else{salvaDia(d,{comida:[...c,{r:v,n:r.n,k:r.kcal,p:r.p}]});som('serie')}},
+ escreve(v){dlgEscreve(v)},
+ escreveMuda(v){dlgEscreve(null,+v)},
+ comi(v){const d=D,c=dia(d).comida||[],r=planoDia(d).ref.find(r=>r.k===v);if(comeu(d,v)){const n=c.filter(x=>x.r!==v);salvaDia(d,{comida:n.length?n:null});if(comeuT(c,v))toast('Refeição desmarcada.',()=>salvaDia(d,{comida:c}))}else{salvaDia(d,{comida:[...c,{r:v,n:r.n,k:r.kcal,p:r.p}]});som('serie')}},
  pesar(){const x=dia(D);abre(`<form data-f="balanca"><h2>Balança, ${dlonga(D).toLowerCase()}</h2><p class="mut" style="margin:8px 0 12px">Preencha o que a sua balança mostrar. Os valores em cinza são calculados pelo app e valem se você deixar o campo em branco.</p><div class="campos b17">${BAL.map(([k,n,u,,,dc])=>`<label><span>${n}${u?` (${u})`:''}</span><input name="${k}" inputmode="${k==='obes'?'text':dc?'decimal':'numeric'}" enterkeyhint="next" autocomplete="off" value="${fmt(x[k],dc)}"></label>`).join('')}</div><p class="erro" role="alert"></p><div class="pe"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Salvar</button></div></form>`);previa()},
  al(v){escolhe.has(v)?escolhe.delete(v):escolhe.add(v)},alComuns(){for(const a of L.ALIMENTOS)if(a.c)escolhe.add(a.id)},alLimpa(){escolhe.clear()},
  alEscolhe(){escolhe=new Set(selAl());scrollTo(0,0)},alCancela(){escolhe=null;scrollTo(0,0)},
@@ -568,6 +610,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.c)
 document.addEventListener('submit',e=>{
  const f=e.target,k=f.dataset.f;if(!k)return;e.preventDefault();const er=m=>{f.querySelector('.erro').textContent=m};
  if(k==='comida'){const a=numero(f.k.value,0),p=numero(f.p.value,0);if((a===null&&p===null)||(a!==null&&!(a>=0&&a<=6000))||(p!==null&&!(p>=0&&p<=400))){toast('Digite calorias, proteína ou as duas.');return}salvaDia(D,{comida:[...(dia(D).comida||[]),{k:a||0,p:p||0}]});f.reset();document.activeElement?.blur();som('toque')}
+ if(k==='escrevi'){const r=L.lerComida(f.t.value,esc1.aj);if(!r.itens.length){er('Escreva pelo menos um alimento. Exemplo: 4 ovos e 2 conchas de arroz.');return}
+  const ids=r.itens.map(i=>i.id),aj=Object.fromEntries(Object.entries(esc1.aj).filter(([q])=>ids.includes(q))),rf=f.r.value,t=f.t.value.trim().slice(0,400);
+  const novo={...(rf?{r:rf}:{}),n:rf?L.REFEICOES[rf]:t.length>60?t.slice(0,57)+'…':t,k:r.kcal,p:r.p,t,...(Object.keys(aj).length?{aj}:{})};
+  const lista=(dia(D).comida||[]).map((c,i)=>i===esc1.i?null:c).filter(c=>c&&!(rf&&c.r===rf));
+  salvaDia(D,{comida:[...lista,novo]});fecha();som('serie');toast(r.nao.length?`Salvo sem contar: ${r.nao.join(', ')}.`:'Refeição salva.')}
  if(k==='balanca'){const o=leBal(f,er);if(!o)return;if(!Object.keys(o).length&&!BAL.some(([q])=>dia(D)[q]!==undefined)){er('Preencha pelo menos um campo.');return}salvaDia(D,Object.fromEntries(BAL.map(([q])=>[q,o[q]??null])));fecha();toast('Dados da balança salvos.')}
  if(k==='alvo'){const v=numero(f.alvo.value,1),p=pesoAtual(),min=Math.ceil(18.5*(perfil().altura/100)**2*2)/2;
   if(!(v>=25&&v<=350)){er('Digite o peso em quilos. Exemplo: 68.');return}

@@ -336,7 +336,119 @@ function decidir(r,estr){
  return m('Manter','Nada pede mudança agora. Siga registrando peso e cintura.');
 }
 
+/* ---------- escrever o que comeu ----------
+   "4 ovos, 2 conchas de arroz e alface" vira alimentos, gramas e calorias.
+   Extras: comidas que não entram no cardápio, mas a pessoa pode comer. Mesma fonte (TACO); est = média de rótulo. */
+const exx=(id,g,n,kcal,p,u,o)=>({id,g,n,kcal,p,u,...o});
+const EXTRAS=[
+ exx('ovo-frito','prot','Ovo frito',240,15.6,50),exx('clara','prot','Clara de ovo cozida',59,13.4,35),exx('frango-cozido','prot','Peito de frango cozido',163,31.5,120),exx('frango-milanesa','prot','Frango à milanesa',221,28.5,120),
+ exx('frango-coxa','prot','Coxa de frango assada',215,28.5,60),exx('contrafile','prot','Contrafilé grelhado',278,32.4,100),exx('picanha','prot','Picanha grelhada',289,26.4,100),exx('costela','prot','Costela bovina assada',373,28.8,100),
+ exx('linguica','prot','Linguiça de porco frita',280,20.5,60),exx('salsicha','prot','Salsicha',257,13,45,{est:1}),exx('hamburguer','prot','Hambúrguer bovino (só a carne)',210,13.2,80),exx('bacon','prot','Bacon frito',540,37,10,{est:1}),
+ exx('salmao','prot','Salmão grelhado',229,23.9,120),exx('tilapia','prot','Tilápia grelhada',128,26,120,{est:1}),exx('camarao','prot','Camarão cozido',90,19,10),exx('presunto','lat','Presunto',94,14.3,15),exx('peito-peru','lat','Peito de peru',105,18,15,{est:1}),exx('mortadela','lat','Mortadela',269,12,15),
+ exx('batata-frita','carb','Batata frita',267,5,100),exx('farofa','carb','Farofa',406,2.1,30),exx('farinha','carb','Farinha de mandioca',365,1.2,15),exx('macarrao-inst','carb','Macarrão instantâneo (pacote)',436,8.8,80),exx('milho','carb','Milho verde',98,3.2,100),exx('pure','carb','Purê de batata',110,2,100,{est:1}),exx('polenta','carb','Polenta',103,2.3,100),
+ exx('feijoada','leg','Feijoada',117,8.7,250),exx('ervilha','leg','Ervilha em lata',74,4.6,50),
+ exx('salada','verd','Salada de folhas e legumes',18,1.2,100,{est:1}),exx('espinafre','verd','Espinafre refogado',67,2.7,50),exx('abobora','verd','Abóbora cozida',48,1.4,80),exx('rucula','verd','Rúcula',13,1.8,30),exx('couve-flor','verd','Couve-flor cozida',19,1.2,80),exx('berinjela','verd','Berinjela cozida',19,.7,80),exx('quiabo','verd','Quiabo',30,1.9,80),exx('vagem','verd','Vagem',25,1.8,80),exx('cebola','verd','Cebola',39,1.7,30),exx('molho-tomate','verd','Molho de tomate',38,1.4,60),
+ exx('leite-desnatado','lat','Leite desnatado',35,3.4,200,{ml:1,est:1}),exx('requeijao','lat','Requeijão',257,9.6,15),exx('manteiga','gord','Manteiga',726,.4,5),exx('margarina','gord','Margarina',596,0,5),exx('oleo','gord','Óleo',884,0,5),exx('maionese','gord','Maionese',302,.6,12),exx('pasta-amendoim','gord','Pasta de amendoim',600,25,15,{est:1}),
+ exx('pera','fruta','Pera',53,.6,130),exx('kiwi','fruta','Kiwi',51,1.3,75),exx('tangerina','fruta','Tangerina',38,.8,130),exx('limao','fruta','Limão',32,.9,60),exx('acai','fruta','Açaí com xarope',110,.7,300),
+ exx('pao-queijo','fora','Pão de queijo',363,5.1,30),exx('cream-cracker','fora','Biscoito cream cracker',432,10.1,7),exx('biscoito','fora','Biscoito doce',443,8.1,6),exx('biscoito-rech','fora','Biscoito recheado',472,6.4,13),exx('bolo','fora','Bolo',333,5.7,60),exx('granola','fora','Granola',420,10,30,{est:1}),
+ exx('pizza','fora','Pizza',260,11,960,{est:1}),exx('sanduiche','fora','Hambúrguer completo (lanche)',250,13,250,{est:1}),exx('misto','fora','Misto quente',280,14,120,{est:1}),exx('coxinha','fora','Coxinha',283,9.6,80),exx('pastel','fora','Pastel frito',340,9,80,{est:1}),exx('lasanha','fora','Lasanha',160,9,250,{est:1}),exx('estrogonofe','fora','Estrogonofe',165,16,150),
+ exx('chocolate','fora','Chocolate',540,7.2,25),exx('sorvete','fora','Sorvete',200,3.5,60,{est:1}),exx('acucar','fora','Açúcar',387,.3,5),exx('barra-cereal','fora','Barra de cereal',380,4,22,{est:1}),exx('mel','fora','Mel',309,0,15),exx('pipoca','fora','Pipoca',448,9.9,30),exx('leite-cond','fora','Leite condensado',313,7.7,20),
+ exx('cafe','fora','Café sem açúcar',9,.7,50,{ml:1}),exx('cha','fora','Chá sem açúcar',1,0,200,{ml:1}),exx('refri','fora','Refrigerante',38,0,350,{ml:1}),exx('refri-zero','fora','Refrigerante zero',0,0,350,{ml:1,est:1}),exx('suco','fora','Suco natural',40,.6,300,{ml:1}),exx('cerveja','fora','Cerveja',41,.6,350,{ml:1}),exx('energetico','fora','Energético',45,0,250,{ml:1,est:1})];
+const NOMES={'frango-peito':'frango|peito de frango|file de frango|frango grelhado|frango desfiado|peito','frango-sobrecoxa':'sobrecoxa|sobrecoxa de frango',patinho:'patinho|carne|bife|carne bovina|carne vermelha','carne-moida':'carne moida|acem',lombo:'lombo|carne de porco|porco|bisteca',peixe:'peixe|merluza|pescada|file de peixe',atum:'atum',sardinha:'sardinha',figado:'figado',ovo:'ovo|ovo cozido|ovo mexido|omelete',tofu:'tofu',
+ arroz:'arroz|arroz branco','arroz-integral':'arroz integral',batata:'batata|batata inglesa|batata cozida','batata-doce':'batata doce',mandioca:'mandioca|aipim|macaxeira',macarrao:'macarrao|massa|espaguete|talharim',
+ feijao:'feijao|feijao carioca','feijao-preto':'feijao preto',lentilha:'lentilha','grao-de-bico':'grao de bico',alface:'alface',tomate:'tomate|tomate cereja',cenoura:'cenoura',brocolis:'brocolis|brocoli',couve:'couve|couve refogada',abobrinha:'abobrinha',chuchu:'chuchu',repolho:'repolho',beterraba:'beterraba',pepino:'pepino',
+ 'pao-frances':'pao|pao frances|pao franceses|pao francese|pao de sal|paozinho|cacetinho','pao-integral':'pao integral|pao de forma|pao de forma integral',tapioca:'tapioca|beiju',cuscuz:'cuscuz',aveia:'aveia','queijo-minas':'queijo minas|queijo branco|queijo fresco|queijo minas frescal',mucarela:'mucarela|mussarela|queijo|queijo prato',ricota:'ricota|cottage',iogurte:'iogurte|iogurte natural','iogurte-desnatado':'iogurte desnatado',leite:'leite|leite integral',whey:'whey|whey protein|proteina em po',
+ banana:'banana',maca:'maca',laranja:'laranja',mamao:'mamao|papaia',manga:'manga',melancia:'melancia',abacaxi:'abacaxi',morango:'morango',uva:'uva',goiaba:'goiaba',abacate:'abacate',azeite:'azeite|azeite de oliva',amendoim:'amendoim','castanha-caju':'castanha|castanha de caju','castanha-para':'castanha do para|castanha do brasil',
+ 'ovo-frito':'ovo frito|ovo estrelado|ovo na manteiga',clara:'clara|clara de ovo','frango-cozido':'frango cozido|peito de frango cozido','frango-milanesa':'frango a milanesa|frango empanado|frango frito|nugget|milanesa','frango-coxa':'coxa|coxa de frango|frango assado|asa de frango',contrafile:'contrafile|contra file|alcatra|churrasco',picanha:'picanha',costela:'costela',linguica:'linguica|calabresa',salsicha:'salsicha',hamburguer:'hamburguer|carne de hamburguer',bacon:'bacon|toucinho',salmao:'salmao',tilapia:'tilapia',camarao:'camarao',presunto:'presunto','peito-peru':'peito de peru|blanquet',mortadela:'mortadela|salame',
+ 'batata-frita':'batata frita|fritas|batatinha frita',farofa:'farofa',farinha:'farinha|farinha de mandioca','macarrao-inst':'miojo|macarrao instantaneo|lamen',milho:'milho|milho verde',pure:'pure|pure de batata',polenta:'polenta|angu',feijoada:'feijoada',ervilha:'ervilha',salada:'salada|salada verde|folha|verdura|legume',espinafre:'espinafre',abobora:'abobora|moranga|jerimum',rucula:'rucula|agriao','couve-flor':'couve flor',berinjela:'berinjela',quiabo:'quiabo',vagem:'vagem',cebola:'cebola','molho-tomate':'molho|molho de tomate',
+ 'leite-desnatado':'leite desnatado',requeijao:'requeijao|cream cheese',manteiga:'manteiga',margarina:'margarina',oleo:'oleo',maionese:'maionese','pasta-amendoim':'pasta de amendoim',pera:'pera',kiwi:'kiwi',tangerina:'tangerina|mexerica|bergamota|ponkan',limao:'limao',acai:'acai',
+ 'pao-queijo':'pao de queijo','cream-cracker':'cream cracker|bolacha salgada|biscoito salgado|bolacha de agua e sal|bolacha agua e sal',biscoito:'biscoito|bolacha|cookie|biscoito doce','biscoito-rech':'biscoito recheado|bolacha recheada',bolo:'bolo',granola:'granola',pizza:'pizza',sanduiche:'hamburguer completo|x burguer|x salada|x tudo|x bacon|sanduiche|lanche|cheeseburger|big mac',misto:'misto quente|misto',coxinha:'coxinha',pastel:'pastel|pasteis',lasanha:'lasanha',estrogonofe:'estrogonofe|strogonoff|strogonofe',
+ chocolate:'chocolate|bombom|brigadeiro',sorvete:'sorvete',acucar:'acucar','barra-cereal':'barra de cereal|barrinha de cereal|barrinha',mel:'mel',pipoca:'pipoca','leite-cond':'leite condensado|doce de leite',cafe:'cafe|cafezinho|cafe preto|cafe sem acucar',cha:'cha',refri:'refrigerante|refri|coca|coca cola|guarana|fanta|pepsi','refri-zero':'refrigerante zero|refri zero|coca zero|coca cola zero|guarana zero|pepsi zero',suco:'suco|suco natural|suco de laranja|suco de uva|suco de fruta',cerveja:'cerveja|chopp|chope',energetico:'energetico|red bull|monster'};
+// gramas de "1 unidade" e da porção média, quando a pessoa não diz a medida
+const UNIDADE={ovo:50,'pao-frances':50,'pao-integral':25,tapioca:70,batata:140,'batata-doce':150,tomate:100,cenoura:100,pepino:150,chuchu:150,abobrinha:200,beterraba:120,'frango-peito':120,'frango-sobrecoxa':90,patinho:100,'carne-moida':100,lombo:100,peixe:120,atum:120,sardinha:40,figado:100,whey:30,'queijo-minas':30,mucarela:20,banana:70,maca:130,laranja:130,mamao:300,manga:200,goiaba:130,abacate:400,morango:12,uva:8,'castanha-caju':2.5,'castanha-para':5,amendoim:1,iogurte:170,'iogurte-desnatado':170,leite:200,ricota:30,azeite:5};
+const PORCAO={alface:40,brocolis:80,couve:50,repolho:60,arroz:100,'arroz-integral':100,macarrao:110,batata:140,'batata-doce':150,mandioca:100,'frango-peito':120,tomate:80,cenoura:60,pepino:80,chuchu:80,abobrinha:80,beterraba:50,aveia:30,cuscuz:135,amendoim:30,'castanha-caju':15,morango:120,uva:80,mamao:150,manga:100,melancia:200,abacaxi:100,abacate:100,tofu:100,camarao:100,sardinha:85,bacon:20,pizza:120,'cream-cracker':28,biscoito:30,'biscoito-rech':39,'peito-peru':30,presunto:30};
+const PORG={prot:100,carb:100,leg:90,verd:60,cafe:50,lat:30,fruta:100,gord:10,fora:100};
+// medida: nome, gramas por grupo ou alimento (_ = os demais)
+const MEDIDA={
+ g:{n:['g','g']},ml:{n:['ml','ml']},
+ un:{n:['unidade','unidades']},
+ concha:{n:['concha','conchas'],arroz:100,leg:90,feijoada:120,_:100},
+ sopa:{n:['colher de sopa','colheres de sopa'],carb:25,leg:20,prot:25,verd:15,azeite:10,oleo:10,manteiga:12,margarina:12,requeijao:20,maionese:15,'pasta-amendoim':18,aveia:12,acucar:15,mel:15,granola:11,farofa:15,farinha:15,amendoim:15,_:15},
+ cha:{n:['colher de chá','colheres de chá'],_:5},sobremesa:{n:['colher de sobremesa','colheres de sobremesa'],_:10},
+ servir:{n:['colher de servir','colheres de servir'],carb:50,leg:40,_:45},
+ escumadeira:{n:['escumadeira','escumadeiras'],macarrao:110,_:85},pegador:{n:['pegador','pegadores'],macarrao:110,verd:20,_:60},
+ xicara:{n:['xícara','xícaras'],arroz:160,'arroz-integral':160,leg:170,verd:50,aveia:80,cafe:50,fora:120,_:150},copo:{n:['copo','copos'],_:200},garrafa:{n:['garrafa','garrafas'],_:600},
+ lata:{n:['lata','latas'],atum:120,sardinha:85,milho:170,ervilha:170,_:350},pote:{n:['pote','potes'],iogurte:170,'iogurte-desnatado':170,_:150},
+ prato:{n:['prato','pratos'],verd:100,_:250},pires:{n:['pires','pires'],verd:40,_:80},
+ fatia:{n:['fatia','fatias'],'pao-integral':25,'pao-frances':25,'queijo-minas':30,ricota:30,mucarela:20,presunto:15,'peito-peru':15,mortadela:15,bacon:10,pizza:120,bolo:60,melancia:200,abacaxi:75,mamao:100,manga:50,tomate:15,prot:60,_:40},
+ rodela:{n:['rodela','rodelas'],_:15},file:{n:['filé','filés'],_:120},bife:{n:['bife','bifes'],_:100},pedaco:{n:['pedaço','pedaços'],pizza:120,bolo:60,lat:30,chocolate:10,verd:20,lasanha:250,_:80},
+ punhado:{n:['punhado','punhados'],verd:20,_:30},folha:{n:['folha','folhas'],_:10},barra:{n:['barra','barras'],chocolate:90,_:25},dose:{n:['dose','doses'],whey:30,_:30}};
+const PALAVRA={g:'g',gr:'g',grama:'g',kg:'kg',quilo:'kg',kilo:'kg',ml:'ml',l:'l',litro:'l',unidade:'un',un:'un',concha:'concha',escumadeira:'escumadeira',pegador:'pegador',xicara:'xicara',copo:'copo',garrafa:'garrafa',lata:'lata',latinha:'lata',pote:'pote',potinho:'pote',prato:'prato',pires:'pires',fatia:'fatia',rodela:'rodela',file:'file',bife:'bife',pedaco:'pedaco',punhado:'punhado',folha:'folha',barra:'barra',barrinha:'barra',dose:'dose',scoop:'dose'};
+const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12,meio:.5,meia:.5};
+const IGNORA=new Set('de da do a o as os ao no na em um uma uns umas hoje vou comer comi quero tomar tomei bebi almocei almoco jantei jantar janta cafe-da-manha cozido cozida grelhado grelhada assado assada refogado refogada cru crua mexido branco branca natural ralado ralada picado picada fresco fresca temperado temperada inteiro inteira caseiro caseira pequeno pequena medio media grande desfiado magro magra gelado gelada quente so apenas cheia cheio rasa raso bem pouco dia hora tarde manha noite'.split(' '));
+const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const sing=w=>w.length<4||Object.hasOwn(NUM,w)||IGNORA.has(w)||['pires','tres','brocolis'].includes(w)?w:w==='pasteis'?'pastel':w.replace(/(o|a)es$/,'ao').replace(/res$/,'r').replace(/ns$/,'m').replace(/s$/,'');
+const TODOS=Object.fromEntries([...ALIMENTOS.filter(a=>a.id!=='ovo-almoco'),...EXTRAS].map(a=>[a.id,{...a,u:a.u||UNIDADE[a.id]}]));
+const APELIDO=new Map();let maiorNome=1;
+for(const id in NOMES)for(const n of NOMES[id].split('|')){const k=n.split(' ').map(sing);maiorNome=Math.max(maiorNome,k.length);APELIDO.set(k.join(' '),id)}
+function lerComida(texto,aj={}){
+ let t=semAcento(texto||'').replace(/½/g,' 1/2 ').replace(/(\d)\s*[.,]\s*(\d)/g,(m,a,b)=>/\s/.test(m)?`${a} | ${b}`:`${a}.${b}`).replace(/(\d)([a-z])/g,'$1 $2').replace(/[,;+\n]|\.(?!\d)/g,' | ').replace(/-/g,' ').replace(/[^a-z0-9./| ]/g,' ');
+ const w=t.split(/\s+/).filter(Boolean).map(sing),itens=[],nao=[];
+ const nomeEm=i=>{for(let n=Math.min(maiorNome,w.length-i);n>0;n--){const id=APELIDO.get(w.slice(i,i+n).join(' '));if(id)return {id,n}}return null};
+ const numEm=i=>{const x=w[i];if(x===undefined)return null;if(/^\d+\/\d+$/.test(x)){const [a,b]=x.split('/');return b>0?a/b:null}if(/^\d+(\.\d+)?$/.test(x))return +x;return Object.hasOwn(NUM,x)?NUM[x]:null};
+ // devolve {k: medida, n: palavras usadas}
+ const medEm=i=>{const x=w[i];if(!x)return null;
+  if(x==='colher'){const d=['de','da'].includes(w[i+1])?w[i+2]:w[i+1],e=d===w[i+1]?2:3;if(d==='sopa')return {k:'sopa',n:e};if(d==='cha')return {k:'cha',n:e};if(d==='sobremesa')return {k:'sobremesa',n:e};if(d==='servir')return {k:'servir',n:e};return {k:'sopa',n:1}}
+  if(!Object.hasOwn(PALAVRA,x))return null;
+  // "2 filés de frango" é medida; "filé de peixe" sozinho também cai aqui e vale 1. "1 bife" sem mais nada é o alimento.
+  if(x==='bife'&&!(w[i+1]==='de'&&nomeEm(i+2)))return null;
+  if(x==='folha'&&!(w[i+1]==='de'&&nomeEm(i+2)))return null;
+  return {k:PALAVRA[x],n:1}};
+ let q=null,m=null,ult=null,solto=false,sem=false,lixo=[];
+ const jogaLixo=()=>{if(lixo.length)nao.push(lixo.join(' '));lixo=[]};
+ for(let i=0;i<w.length;){
+  const x=w[i];
+  if(x==='|'){jogaLixo();if(q===.5&&!m&&ult&&ult.q!==null){ult.q+=.5;q=null}else{q=null;m=null}ult=null;sem=false;i++;continue}
+  if(x==='sem'){sem=true;i++;continue}
+  if(x==='e'||x==='com'||x==='mai'||x==='mais'){jogaLixo();solto=true;sem=false;i++;continue}
+  const al=nomeEm(i),v=al&&al.n>1?null:numEm(i);
+  if(v!==null){
+   if(w[i+1]==='duzia'){q=v*12;i+=2;continue}
+   const md=medEm(i+1),dep=i+1+(md?md.n:0),fim=w[dep]===undefined||w[dep]==='|'||w[dep]==='e'||w[dep]==='com';
+   // quantidade depois do nome: "arroz 150 g", "ovos 4"
+   if(ult&&ult.q===null&&!ult.m&&!solto&&(md?!(w[dep]==='de'&&nomeEm(dep+1)):fim)){ult.q=v;ult.m=md?md.k:null;i=dep;continue}
+   q=q!==null&&v<1?q+v:v;i++;continue}
+  if(x==='duzia'){q=12;i++;continue}
+  const md=medEm(i);
+  if(md&&!(al&&al.n>1&&md.n===1&&!['file'].includes(x))){m=md.k;i+=md.n;if(q===null&&!['g','ml','kg','l'].includes(m))q=1;continue}
+  if(al){jogaLixo();if(!sem){ult={id:al.id,q,m};itens.push(ult)}q=null;m=null;sem=false;solto=false;i+=al.n;continue}
+  if(sem){sem=false;i++;continue}
+  if(!IGNORA.has(x)&&x.length>1)lixo.push(x);
+  i++;
+ }
+ jogaLixo();if(q===.5&&!m&&ult&&ult.q!==null)ult.q+=.5;
+ const juntos=[];
+ for(const it of itens){
+  const a=TODOS[it.id],o=conta(a,it.q,it.m),ja=juntos.find(z=>z.id===a.id);
+  if(ja&&o.media)continue; // "omelete de 3 ovos": o nome repetido sem quantidade não soma
+  if(ja&&ja.media){Object.assign(ja,{media:false},o);continue}
+  if(ja){ja.g+=o.g;ja.q=`${ja.g} ${a.ml?'ml':'g'}`}else juntos.push({id:a.id,n:a.n,...o,est:a.est});
+ }
+ for(const z of juntos){const a=TODOS[z.id];if(Object.hasOwn(aj,z.id)&&aj[z.id]!==z.g){z.g=aj[z.id];z.q=`${z.g} ${a.ml?'ml':'g'}`;z.media=false}z.kcal=Math.round(z.g*a.kcal/100);z.p=Math.round(z.g*a.p/10)/10}
+ return {itens:juntos,nao:[...new Set(nao)],kcal:juntos.reduce((s,z)=>s+z.kcal,0),p:Math.round(juntos.reduce((s,z)=>s+z.p,0))};
+}
+function conta(a,q,m){
+ const med=a.ml?'ml':'g',por=PORCAO[a.id]||a.u||PORG[a.g];
+ if(q===null)return {g:por,q:`${por} ${med}`,media:true};
+ if(m==='kg'||m==='l'){q*=1000;m='g'}
+ if(m==='g'||m==='ml'||(!m&&q>=(a.u<20?60:20))){const g=Math.min(5000,Math.round(q));return {g,q:`${g} ${med}`}}
+ const M=MEDIDA[m||'un'],u=!m||m==='un'?(a.u||por):M[a.id]??M[a.g]??M._,g=Math.min(5000,Math.round(q*u)),nome=!m||m==='un'?(a.un?.[0]===a.u?a.un.slice(1):M.n):M.n;
+ return {g,q:`${String(Math.round(q*100)/100).replace('.',',')} ${q>1?nome[1]:nome[0]} (${g} ${med})`};
+}
+// Gasto do dia inteiro: corpo e rotina, mais os minutos de esteira feitos (só no intensivo; nas outras estratégias o cardio já está no fator).
+const gastoDia=(p,min=0)=>passo((10*p.peso+6.25*p.altura-5*p.idade+(p.sexo==='F'?-161:5))*(NIVEL[p.nivel]||NIVEL.sentado)+.067*p.peso*min,10);
+
 const SEL_INT=['frango-peito','arroz','batata','batata-doce','feijao','alface','tomate','cenoura','brocolis','repolho','pepino','aveia','pao-integral','ovo','iogurte','banana','maca','laranja','mamao','azeite'];
-const L={DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
+const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
 if(typeof module!=='undefined')module.exports=L;else raiz.L=L;
 })(typeof window!=='undefined'?window:globalThis);

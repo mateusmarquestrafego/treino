@@ -116,3 +116,19 @@ test('cardápio sem café e com fruta no lanche',()=>{
  a.deepEqual(L.faltaGrupo(['frango-peito','arroz','banana'],op),[]);a.deepEqual(L.faltaGrupo(['frango-peito','arroz'],op),['fruta']);
  a.equal(L.cardapio(L.SEL_INT,m,'intensivo','2027-01',{semCafe:true}).dias[0].ref.length,3);a.equal(L.cardapio(L.SEL_INT,m,'intensivo','2027-01',{lancheFruta:true}).dias[0].ref.length,4);
 });
+test('escrever o que comeu',()=>{
+ const f=t=>{const r=L.lerComida(t);return r.itens.map(i=>i.id+':'+i.g).join(' ')+(r.nao.length?' ?'+r.nao.join('/'):'')};
+ for(const id in L.TODOS)a.ok(L.NOMES[id],'sem nome: '+id);for(const id in L.NOMES)a.ok(L.TODOS[id],'sem alimento: '+id);
+ const casos={
+  'hoje vou comer 4 ovos, 2 concha de arroz e alface':'ovo:200 arroz:200 alface:40','4 ovos 2 conchas de arroz alface':'ovo:200 arroz:200 alface:40',
+  'arroz 150g, frango 200 g':'arroz:150 frango-peito:200','frango 200g arroz 100g':'frango-peito:200 arroz:100','arroz: 2 conchas':'arroz:200','ovos 4':'ovo:200','200g de frango':'frango-peito:200','200 frango':'frango-peito:200',
+  '1 concha e meia de arroz':'arroz:150','uma e meia concha de feijão':'feijao:135','1 pão e meio':'pao-frances:75','meia dúzia de ovos':'ovo:300','1,5 concha de arroz':'arroz:150','½ mamão':'mamao:150',
+  '2 pães franceses com manteiga':'pao-frances:100 manteiga:5','3 colheres de sopa de arroz':'arroz:75','2 colheres de arroz':'arroz:50','1 colher de servir de arroz':'arroz:50','1 colher de chá de azeite':'azeite:5',
+  '2 filés de frango':'frango-peito:240','1 bife':'patinho:100','1 bife de fígado':'figado:100','3 ovos fritos':'ovo-frito:150','1 lata de atum':'atum:120','2 fatias de pão integral':'pao-integral:50','1 fatia de queijo minas':'queijo-minas:30',
+  'café sem açúcar':'cafe:50','arroz sem feijão':'arroz:100','coca zero':'refri-zero:350','1 copo de leite desnatado':'leite-desnatado:200','batata doce cozida 300g':'batata-doce:300','2 fatias de pizza':'pizza:240','castanha do pará 2':'castanha-para:10',
+  '5 folhas de alface':'alface:50','2 bananas, 1 maçã':'banana:140 maca:130','2 ovos e 2 ovos':'ovo:200','4 ovos, jiló':'ovo:200 ?jilo','':'','abc':' ?abc','duas bananas e seis ovos':'banana:140 ovo:300','omelete de 3 ovos com queijo':'ovo:150 mucarela:20','meia pizza':'pizza:480','pizza':'pizza:120','20 uvas':'uva:160','1 barra de chocolate':'chocolate:90','1 barrinha de cereal':'barra-cereal:22','1 kg de frango':'frango-peito:1000','2 ovos mexidos':'ovo:100','salada':'salada:100','brócolis':'brocolis:80'};
+ for(const k in casos)a.equal(f(k),casos[k],k);
+ const r=L.lerComida('4 ovos, 2 concha de arroz e alface');a.equal(r.kcal,552);a.equal(r.itens[0].q,'4 ovos (200 g)');a.equal(r.itens[1].q,'2 conchas (200 g)');a.ok(r.itens[2].media);
+ a.equal(L.lerComida('2 conchas de arroz',{arroz:240}).kcal,307);
+ const p={peso:79,altura:178,idade:26,sexo:'M',nivel:'sentado'};a.equal(L.gastoDia(p),L.metas(p,'intensivo').gasto);a.equal(L.gastoDia(p,30)-L.gastoDia(p),160);
+});
