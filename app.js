@@ -235,7 +235,7 @@ function dlgEscreve(v,i){ // v = refeição já escolhida; i = posição da refe
  const h=new Date().getHours(),pela=h<10?'cafe':h<15?'almoco':h<18?'lanche':'jantar',r=c?c.r||'':v||(refs.some(x=>x.k===pela)&&!comeu(D,pela)?pela:'');
  abre(`<form class="pilha" data-f="escrevi"><h2>${c?'Mudar refeição':'O que você comeu?'}</h2><label>Escreva do seu jeito<textarea name="t" rows="3" placeholder="4 ovos, 2 conchas de arroz e alface">${esc(c?.t||'')}</textarea></label>
  ${refs.length?`<label>Refeição<select name="r">${refs.map(x=>`<option value="${x.k}" ${r===x.k?'selected':''}>${x.n}</option>`).join('')}<option value="" ${r?'':'selected'}>Fora do cardápio</option></select></label>`:'<input type="hidden" name="r" value="">'}
- <p class="mut peq">Conte também óleo, azeite, molho e bebida. Se você pesou, corrija as gramas ao lado de cada item.</p><div id="escP"></div><p class="erro" role="alert"></p>
+ <p class="mut peq">Conte também óleo, azeite, molho e bebida. No ovo, diga se foi na manteiga ou sem nada. Se você pesou, corrija as gramas ao lado de cada item.</p><div id="escP"></div><p class="erro" role="alert"></p>
  <div class="pe" style="margin-top:0"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Salvar</button></div></form>`);escPrevia();
 }
 function cartaoComida(){

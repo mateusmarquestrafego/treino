@@ -1,5 +1,5 @@
 // Abre o app mesmo sem internet. Rede primeiro (pega atualizações), cópia guardada se offline. Supabase nunca é guardado.
-const CACHE = 'treino-v7';
+const CACHE = 'treino-v8';
 const APP = ['./', 'index.html', 'estilo.css', 'logica.js', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting())));
