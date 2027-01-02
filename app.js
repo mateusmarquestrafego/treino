@@ -125,8 +125,11 @@ let vista='hoje',D=hoje(),ultHoje=hoje(),placas={};
 const PLACAS=[
  {k:'treino',n:'Treino',c:'var(--verm)',h:92},{k:'agua',n:'Água',c:'#2f80d8',h:82},{k:'prot',n:'Proteína',c:'var(--amar)',h:72},
  {k:'refs',n:'Refeições',c:'#33a453',h:58},{k:'esteira',n:'Esteira',c:'#e07b1a',h:50},{k:'peso',n:'Pesagem',c:'var(--giz)',h:40}];
-const intenso=()=>estr()==='intensivo',prazo=()=>L.addDias(conf().desde,L.DIAS_INT);
-const PL=()=>PLACAS.filter(p=>p.k!=='esteira'||intenso());
+const intenso=()=>estr()==='intensivo',prazo=()=>conf().prazoInt||L.addDias(conf().desde,L.DIAS_INT);
+// plano marcado para começar em um dia que ainda não chegou
+const antes=d=>intenso()&&d<conf().desde;
+const podeMudarInicio=()=>intenso()&&!sessoes().some(s=>s.data>=conf().desde);
+const PL=()=>PLACAS.filter(p=>p.k!=='esteira'||intenso()&&!antes(D));
 function ganhou(d){const x=dia(d),m=meta();return {treino:L.feitas(sessoes()).some(s=>s.data===d)||descansoDias().includes(L.dow(d)),agua:(x.agua||0)>=m.agua,prot:soma(d,'p')>=m.prot,refs:!!planoDia(d)?.ref.every(r=>comeu(d,r.k)),esteira:esteiraFeita(d)>=esteiraMeta(d),peso:!!x.peso}}
 let placasDe='',abriu=1; // na primeira pintura as anilhas entram uma a uma
 // disco ao lado do título: a mesma anilha da barra, cheia quando a meta foi batida
@@ -177,7 +180,7 @@ function esteiraMeta(d){
 }
 const REGRAS={acucar:'Sem açúcar: refrigerante, doce e suco adoçado',sal:'Pouco sal, sem embutido nem ultraprocessado'};
 function cartaoIntenso(){
- if(!intenso()||D<conf().desde)return '';
+ if(!intenso()||antes(D))return '';
  const m=esteiraMeta(D),f=esteiraFeita(D),x=dia(D),folga=descansoDias().includes(L.dow(D));
  return `<div class="card pilha"><div class="cab"><h3>${disco('esteira')}Esteira</h3>${x.esteira?'<button class="b t m" data-a="esteira" data-v="0">Desfazer</button>':''}</div>
  <div class="val num">${num('est',f)} <small>de ${m} min</small></div><div class="lona">${bar(f,m,'#e07b1a')}</div>
@@ -193,7 +196,7 @@ const curto=t=>t.t==='cardio'?'Cardio':t.k==='inf'?'Perna':t.n.replace(/^(Sup|In
 const treinoDe=k=>ficha().find(t=>t.k===k)||{k,n:L.ANTIGOS[k]||'Treino'},nomeT=k=>treinoDe(k).n;
 function semana(){
  return `<div class="sem">${L.agenda(ficha(),sessoes(),hoje(),descansoDias()).map(x=>{const f=x.feitos[0];
-  const t=f?curto(treinoDe(f.k)):x.descanso?'Folga':x.prev?curto(x.prev):'–';
+  const t=f?curto(treinoDe(f.k)):antes(x.d)?'–':x.descanso?'Folga':x.prev?curto(x.prev):'–';
   return `<div class="${f?'ok':''} ${x.d===hoje()?'hj':''}"><b>${DIAS[L.dow(x.d)]}</b>${esc(t)}</div>`}).join('')}</div>`;
 }
 function proxDia(){let i=1;while(descansoDias().includes(L.dow(L.addDias(hoje(),i))))i++;return i===1?'Amanhã':['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][L.dow(L.addDias(hoje(),i))]}
@@ -208,6 +211,7 @@ function cartaoTreino(){
  if(ab)h=hero('verm',tk(ab.k),`<div><p>Em andamento</p><h2>${esc(nomeT(ab.k))}</h2><p>Começou ${ab.data===hoje()?'às '+new Date(ab.ini).toTimeString().slice(0,5):dlonga(ab.data).toLowerCase()}</p></div><div class="lin"><a class="b g" style="text-decoration:none" href="#treino">Continuar treino</a></div>`);
  else if(!px)h=hero('cinza',null,'<h2>Sua ficha está vazia</h2><p>Adicione treinos em Estratégia.</p>');
  else if(fe.length){h=hero('feito',tk(fe[0].k),`<div><p>Concluído</p><h2>${esc(fe.map(s=>nomeT(s.k)).join(' e '))}</h2><p>O próximo é ${esc(px.n)}.</p></div><div class="lin"><button class="b" data-a="verSessao" data-v="${fe[fe.length-1].id}">Ver treino</button></div>`);fora=`<button class="b t" data-a="comecar" data-v="${px.k}">Adiantar o próximo</button>`}
+ else if(antes(hoje())){const d=conf().desde,n=L.diff(d,hoje());h=hero('cinza',px,`<div><p>${n===1?'Amanhã':`Faltam ${n} dias`}</p><h2>Começa ${dlonga(d).toLowerCase()}</h2><p>O primeiro treino é ${esc(px.n)}.</p></div><div class="lin"><button class="b" data-a="verFicha" data-v="${px.k}">Ver o treino</button></div>`);fora='<button class="b t" data-a="inicio">Mudar início</button>'}
  else if(folga)h=hero('cinza',px,`<div><h2>Dia de descanso</h2><p>${proxDia()} é ${esc(px.n)}.</p></div><div class="lin"><button class="b" data-a="comecar" data-v="${px.k}">Treinar mesmo assim</button></div>`);
  else{h=hero('verm',px,`<div><h2>${esc(px.n)}</h2><p>${resumo(px)}</p></div><div class="lin"><button class="b g" data-a="comecar" data-v="${px.k}">Começar treino</button></div>`);fora=`<button class="b t" data-a="trocar">Trocar treino</button><button class="b t" data-a="pular" data-v="${px.k}">Pular este</button>`}
  return `<div class="card pilha todo">${h}${semana()}${fora?`<div class="lin">${fora}</div>`:''}</div>`;
@@ -334,7 +338,7 @@ const semTxt=f=>f.ate?f.de===f.ate?`semana ${f.de}`:`semanas ${f.de} a ${f.ate}`
 function cartaoFase(){
  const w=semanaN(),f=L.faseDe(estr(),w),fs=L.FASES[estr()];if(!fs)return '';
  const px=fs[f.i+1];
- return `<div class="card pilha"><div class="cab" style="margin:0"><h2>${f.n}</h2><span class="mut peq">Fase ${f.i+1} de ${f.total}, semana ${w}</span></div>
+ return `<div class="card pilha"><div class="cab" style="margin:0"><h2>${f.n}</h2><span class="mut peq">${antes(hoje())?`Começa em ${dcurta(conf().desde)}`:`Fase ${f.i+1} de ${f.total}, semana ${w}`}</span></div>
  <div class="fases" aria-hidden="true">${fs.map((_,i)=>`<i class="${i<=f.i?'on':''}"></i>`).join('')}</div>
  <p>${f.leve?'Esta é uma semana leve: 2 séries, mesma carga e cardio mais curto, para o corpo recuperar.':f.d}</p>
  ${px?`<p class="mut peq">A próxima fase, ${px.n}, começa na semana ${px.de}.</p>`:''}
@@ -352,7 +356,7 @@ function prevTxt(alvo){
 }
 function projTxt(){
  const a=conf().alvo,pz=prazo(),n=L.diff(pz,hoje()),pr=L.previsao({peso:pesoAtual(),alvo:a.peso,pesos:pesagens(),hoje:hoje()});
- const [x,y]=pr.real||pr.parado?[1.1,.8].map(k=>Math.round((pesoAtual()+Math.min(0,pr.ritmo)*n/7*k)*2)/2):L.projecao(perfil(),meta().kcal,conf().desde,pz,hoje());
+ const [x,y]=pr.real||pr.parado?[1.1,.8].map(k=>Math.round((pesoAtual()+Math.min(0,pr.ritmo)*n/7*k)*2)/2):L.projecao(perfil(),meta().kcal,conf().desde,pz,antes(hoje())?conf().desde:hoje());
  return `<p><b>Prazo: ${dcurta(pz)}</b>, faltam ${n} dias.</p><p>${x<=a.peso?`${pr.real?'No seu ritmo atual':'Cumprindo tudo'}, dá para chegar a ${fmt(a.peso,1)} kg no prazo.`:`A estimativa para essa data é ficar entre ${fmt(x,1)} e ${fmt(y,1)} kg${pr.real?', pelo seu ritmo atual':', conforme o quanto você cumprir'}. O que faltar para ${fmt(a.peso,1)} vem depois, em ritmo normal.`}</p>`;
 }
 function vConferencia(){
@@ -367,7 +371,7 @@ function vConferencia(){
 function fimIntensivo(){
  if(!intenso()||hoje()<=prazo()||!conf().perfil)return;
  const pz=prazo(),a=conf().alvo,chegou=a&&pesoAtual()<=a.peso+.2,v=chegou?'recomp':'gordura',m=mts(v);
- salvaConf({estr:v,metas:soMetas(m),pesoMetas:pesoAtual(),desde:hoje(),revDesde:hoje(),fimInt:pz});pinta();
+ salvaConf({estr:v,metas:soMetas(m),pesoMetas:pesoAtual(),desde:hoje(),revDesde:hoje(),fimInt:pz,prazoInt:null});pinta();
  abre(`<h2>O intensivo acabou</h2><p style="margin:8px 0">Você está com ${fmt(pesoAtual(),1)} kg${a?`. Começou com ${fmt(a.de,1)}`:''}. ${chegou?'Meta alcançada. Agora o plano é Recomposição, para manter o peso e ganhar músculo.':'Agora o plano é Perder gordura, em ritmo normal, até a meta.'}</p><p>Suas metas subiram. É normal o peso voltar 1 ou 2 kg nos primeiros dias, porque é água.</p>${metasTxt(m)}<div class="pe"><button class="b p" data-a="fecha">Entendi</button></div>`);
 }
 function cartaoMeta(){
@@ -376,7 +380,7 @@ function cartaoMeta(){
  const perde=a.peso<a.de,falta=perde?p-a.peso:a.peso-p,feito=perde?a.de-p:p-a.de,mc=L.marcos(a.de,a.peso),px=mc.find(m=>perde?p>m:p<m);
  if(falta<.05)return `<div class="card pilha"><h2>Você chegou a ${fmt(a.peso,1)} kg</h2><p>Agora o trabalho é manter. Em Mudar estratégia, a Recomposição sobe as calorias para perto do seu gasto e mantém o treino.</p><button class="b" data-a="metaPeso">Definir outra meta</button></div>`;
  return `<div class="card pilha"><div class="val num">${fmt(p,1)} <small>kg, faltam ${fmt(falta,1)} kg para ${fmt(a.peso,1)}</small></div>${bar(Math.max(0,feito),Math.abs(a.de-a.peso),'var(--verm)')}
- <ul class="linhas"><li><span>Começou em ${dcurta(a.em)}</span><b class="num">${fmt(a.de,1)} kg</b></li><li><span>${perde?'Já perdeu':'Já ganhou'}</span><b class="num">${fmt(Math.max(0,feito),1)} kg</b></li>${px!==a.peso?`<li><span>Próxima parada</span><b class="num">${fmt(px,1)} kg</b></li>`:''}</ul>
+ <ul class="linhas"><li><span>${a.em>hoje()?'Começa':'Começou'} em ${dcurta(a.em)}</span><b class="num">${fmt(a.de,1)} kg</b></li><li><span>${perde?'Já perdeu':'Já ganhou'}</span><b class="num">${fmt(Math.max(0,feito),1)} kg</b></li>${px!==a.peso?`<li><span>Próxima parada</span><b class="num">${fmt(px,1)} kg</b></li>`:''}</ul>
  ${intenso()?projTxt():`<p>${prevTxt(a.peso)}</p>`}
  ${!intenso()&&conf().pesoMetas&&Math.abs(conf().pesoMetas-p)>=3?`<p>Seu peso mudou ${fmt(Math.abs(conf().pesoMetas-p),1)} kg desde o último cálculo das metas.</p><button class="b p" data-a="recalc">Recalcular calorias e proteína</button>`:''}
  <button class="b" data-a="metaPeso">Mudar meta</button></div>`;
@@ -541,7 +545,7 @@ function vEstrategia(){
  const m=meta(),e=L.ESTRATEGIAS[estr()],c=conf(),p=perfil();
  const nm=(k,n,d)=>`<label>${n}${inp('meta:'+k,fmt(m[k],d),{int:!d})}</label>`;
  const tg=(k,n)=>`<label class="lig">${n}<input type="checkbox" data-c="pref:${k}" ${prefs[k]?'checked':''}></label>`;
- return `<h2 class="titulo">Meta de peso</h2>${cartaoMeta()}<h2 class="titulo">Estratégia atual</h2><div class="card pilha"><h2>${e.n}</h2><p>${e.d}</p><p class="mut">Desde ${dcurta(c.desde)}. Semana ${semanaN()} de treino, ${L.nSeries(estr(),semanaN(),9)} séries por exercício${L.nSeries(estr(),semanaN(),0,'supino-halter')>L.nSeries(estr(),semanaN(),9)?' e 4 nos principais de peito e costas':''}.</p><button class="b" data-a="mudaEstr">Mudar estratégia</button></div>
+ return `<h2 class="titulo">Meta de peso</h2>${cartaoMeta()}<h2 class="titulo">Estratégia atual</h2><div class="card pilha"><h2>${e.n}</h2><p>${e.d}</p><p class="mut">${antes(hoje())?`Começa em ${dcurta(c.desde)}. Na semana 1, são `:`Desde ${dcurta(c.desde)}. Semana ${semanaN()} de treino, `}${L.nSeries(estr(),semanaN(),9)} séries por exercício${L.nSeries(estr(),semanaN(),0,'supino-halter')>L.nSeries(estr(),semanaN(),9)?' e 4 nos principais de peito e costas':''}.</p><div class="lin"><button class="b" data-a="mudaEstr">Mudar estratégia</button>${podeMudarInicio()?'<button class="b" data-a="inicio">Mudar início</button>':''}</div></div>
  ${intenso()?`<h2 class="titulo">Conferência da semana</h2>${vConferencia()}`:`<h2 class="titulo">Revisão de 4 semanas</h2>${vRevisao()}`}
  <h2 class="titulo">Metas do dia</h2><div class="card pilha"><div class="campos">${nm('kcal','Calorias')}${nm('prot','Proteína (g)')}${nm('agua','Água (ml)')}</div><button class="b" data-a="recalc">Recalcular pelo peso atual</button><p class="mut peq">São estimativas gerais e não substituem um nutricionista ou médico.</p></div>
  <h2 class="titulo">Ficha</h2><div class="card pilha"><ul class="linhas">${ficha().map(t=>`<li><span><b>${esc(t.n)}</b><br><span class="mut peq">${t.t==='cardio'?'Cardio':(t.d?t.d+'. ':'')+t.ex.length+' exercícios'}</span></span>${t.t==='cardio'?'':`<button class="b m" data-a="editaT" data-v="${t.k}">Editar</button>`}</li>`).join('')}</ul>
@@ -635,7 +639,8 @@ const A={
   if(nao){abre(`<h2>${e.n}</h2><p style="margin-top:10px">${nao}</p><div class="pe"><button class="b p" data-a="mudaEstr">Voltar</button></div>`);return}
   const fim=L.addDias(hoje(),L.DIAS_INT),pj=v==='intensivo'?L.projecao(perfil(),m.kcal,hoje(),fim,hoje()):null;
   abre(`<h2>${e.n}</h2>${pj?`<p style="margin:8px 0">Vai até ${dcurta(fim)}. A estimativa é terminar entre ${fmt(pj[0],1)} e ${fmt(pj[1],1)} kg, conforme o quanto você cumprir.</p><p style="margin:8px 0">São 5 treinos de musculação por semana, esteira todo dia e cardápio com base em ovo, frango e salada. Depois do prazo, o app volta sozinho ao ritmo normal.</p>`:`<p style="margin:8px 0">Suas metas passam a ser estas, e a revisão de 4 semanas recomeça hoje. O cardápio passa a ter ${e.ref} refeições por dia. ${L.FASES[v]?`O treino passa a ter ${L.FASES[v].length} fases, com o cardio subindo aos poucos.`:`O cardio fica em ${e.fim} min no fim da musculação e ${e.cardio} min nos dias de cardio.`}</p>`}${metasTxt(m)}${pj?'<p class="peq" style="margin-top:10px">Faça um check-up antes de começar. Pare e procure um médico se sentir tontura, palpitação, desmaio ou fraqueza forte. Não faça se você tem doença cardíaca, renal, diabetes ou histórico de transtorno alimentar.</p>':''}<div class="pe"><button class="b" data-a="mudaEstr">Voltar</button><button class="b p" data-a="estrOk" data-v="${v}">Usar ${pj?'o intensivo':'esta'}</button></div>`)},
- estrOk(v){const saiu=intenso()&&v!=='intensivo'?{fimInt:hoje()}:{};salvaConf({...saiu,...(v==='intensivo'&&!selAl().length?{alim:{sel:L.SEL_INT,mes:mesDe(hoje())}}:{}),estr:v,metas:soMetas(mts(v)),pesoMetas:pesoAtual(),desde:hoje(),revDesde:hoje()});fecha();toast('Estratégia atualizada.')},
+ inicio(){abre(`<form data-f="comeco"><h2>Quando você vai começar?</h2><p class="mut" style="margin:8px 0 12px">A semana 1 conta a partir desse dia. O prazo continua em ${dcurta(prazo())}.</p><label>Dia do início<input type="date" name="dia" min="${hoje()}" value="${conf().desde<hoje()?hoje():conf().desde}"></label><p class="erro" role="alert"></p><div class="pe"><button type="button" class="b" data-a="fecha">Cancelar</button><button class="b p">Salvar</button></div></form>`)},
+ estrOk(v){const saiu=intenso()&&v!=='intensivo'?{fimInt:hoje()}:{};salvaConf({...saiu,...(v==='intensivo'&&!selAl().length?{alim:{sel:L.SEL_INT,mes:mesDe(hoje())}}:{}),estr:v,metas:soMetas(mts(v)),pesoMetas:pesoAtual(),desde:hoje(),revDesde:hoje(),prazoInt:null});fecha();toast('Estratégia atualizada.')},
  recalc(){const m=mts(estr());abre(`<h2>Metas para ${fmt(perfil().peso,1)} kg</h2>${metasTxt(m)}<div class="pe"><button class="b" data-a="fecha">Cancelar</button><button class="b p" data-a="recalcOk">Usar estas metas</button></div>`)},
  recalcOk(){salvaConf({metas:soMetas(mts(estr())),pesoMetas:pesoAtual()});fecha();toast('Metas atualizadas.')},
  maisComida(){salvaConf({metas:{...meta(),kcal:meta().kcal+150},revDesde:hoje()});toast('Calorias ajustadas. O cardápio já mudou.')},
@@ -682,6 +687,8 @@ document.addEventListener('submit',e=>{
   const lista=(dia(D).comida||[]).map((c,i)=>i===esc1.i?null:c).filter(c=>c&&!(rf&&c.r===rf));
   salvaDia(D,{comida:[...lista,novo]});fecha();som('serie');toast(r.nao.length?`Salvo sem contar: ${r.nao.join(', ')}.`:'Refeição salva.')}
  if(k==='balanca'){const o=leBal(f,er);if(!o)return;if(!Object.keys(o).length&&!BAL.some(([q])=>dia(D)[q]!==undefined)){er('Preencha pelo menos um campo.');return}salvaDia(D,Object.fromEntries(BAL.map(([q])=>[q,o[q]??null])));fecha();toast('Dados da balança salvos.')}
+ if(k==='comeco'){const d=f.dia.value,pz=prazo(),e=L.podeInicio(d,hoje(),pz),a=conf().alvo;if(e){er(e);return}
+  salvaConf({desde:d,revDesde:d,prazoInt:pz,...(a?{alvo:{...a,em:d}}:{})});fecha();toast(`Início marcado para ${dcurta(d)}.`)}
  if(k==='alvo'){const v=numero(f.alvo.value,1),p=pesoAtual(),min=Math.ceil(18.5*(perfil().altura/100)**2*2)/2;
   if(!(v>=25&&v<=350)){er('Digite o peso em quilos. Exemplo: 68.');return}
   if(v<p&&v<min){er(`Para a sua altura, abaixo de ${fmt(min,1)} kg já é baixo peso. Escolha um valor a partir daí.`);return}

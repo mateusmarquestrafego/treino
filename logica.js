@@ -15,7 +15,7 @@ const passo=(v,p)=>Math.round(v/p)*p;
 const ESTRATEGIAS={
  recomp:{n:'Recomposição',d:'Perder gordura e ganhar músculo com o peso quase estável.',kcal:.9,prot:1.8,fim:10,cardio:40,ref:4},
  gordura:{n:'Perder gordura',d:'Calorias mais baixas e mais cardio, mantendo a carga dos exercícios.',kcal:.8,prot:2,fim:15,cardio:45,ref:4},
- intensivo:{n:'Intensivo de 9 semanas',d:'Corte forte com prazo para acabar: esteira todo dia, 5 treinos de musculação e pouco carboidrato.',kcal:.7,prot:2,fim:30,cardio:40,ref:4},
+ intensivo:{n:'Intensivo com prazo',d:'Corte forte com prazo para acabar: esteira todo dia, 5 treinos de musculação e pouco carboidrato.',kcal:.7,prot:2,fim:30,cardio:40,ref:4},
  massa:{n:'Ganhar massa',d:'Calorias acima do gasto, menos cardio e mais séries nos exercícios principais.',kcal:1.1,prot:1.8,fim:5,cardio:25,ref:5},
  saude:{n:'Saúde e condicionamento',d:'Manter o peso, ganhar fôlego e força geral.',kcal:1,prot:1.6,fim:10,cardio:40,ref:3}
 };
@@ -76,6 +76,13 @@ const FASES={gordura:[
  {n:'Força',de:2,ate:5,series:3,fim:35,cardio:40,ritmo:1,d:'Treino pesado: pare quando sobrarem 1 ou 2 repetições. É a carga alta que segura o músculo.'},
  {n:'Reta final',de:6,ate:null,series:3,fim:40,cardio:45,ritmo:2,d:'Esteira mais longa. Na musculação, o objetivo é manter as cargas até o fim.'}]};
 const DIAS_INT=63,ESTEIRA_DOM=30;
+// O início pode mudar enquanto nenhum treino foi feito: de hoje a 30 dias, deixando pelo menos 4 semanas até o prazo.
+function podeInicio(d,hoje,prazo){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return 'Escolha o dia em que você vai começar.';
+ if(d<hoje)return 'Escolha hoje ou um dia que ainda vai chegar.';
+ if(d>addDias(hoje,30))return 'Escolha um dia nos próximos 30 dias.';
+ return diff(prazo,d)<27?`Assim sobram menos de 4 semanas até o prazo. Escolha um dia mais cedo.`:'';
+}
 const semanaLeve=(estr,sem)=>!!FASES[estr]&&(estr==='intensivo'?sem===5:sem%8===0);
 function podeIntensivo(p,ultimo,hoje){
  if(p.idade<18)return 'O intensivo é só para maiores de 18 anos.';
@@ -471,6 +478,6 @@ function conta(a,q,m){
 const gastoDia=(p,min=0)=>passo((10*p.peso+6.25*p.altura-5*p.idade+(p.sexo==='F'?-161:5))*(NIVEL[p.nivel]||NIVEL.sentado)+.067*p.peso*min,10);
 
 const SEL_INT=['frango-peito','arroz','batata','batata-doce','feijao','alface','tomate','cenoura','brocolis','repolho','pepino','aveia','pao-integral','ovo','iogurte','banana','maca','laranja','mamao','azeite'];
-const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,minForca,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
+const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,podeInicio,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,minForca,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
 if(typeof module!=='undefined')module.exports=L;else raiz.L=L;
 })(typeof window!=='undefined'?window:globalThis);

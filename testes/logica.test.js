@@ -74,6 +74,11 @@ test('intensivo: 4ª série só nos principais e musculação dentro de 1 hora',
  a.deepEqual([1,2,5,6].map(w=>n(w,'supino-halter')),[3,4,2,4]);a.deepEqual([1,2,5].map(w=>n(w,'leg-press')),[3,3,2]);a.equal(L.nSeries('gordura',4,0,'supino-halter'),3);
  for(const t of F.filter(t=>t.t==='forca'))for(const w of [1,2,3,4,6,9]){const m=L.minForca(t,'intensivo',w);a.ok(m>=43&&m<=60,`${t.n} ${w} ${m}`)}
 });
+test('início do plano: só datas possíveis, e 8 semanas certas até 28/02',()=>{
+ const f=(d,h='2027-01-02')=>L.podeInicio(d,h,'2027-02-28');
+ a.equal(f('2027-01-04'),'');a.equal(f('2027-01-02'),'');a.match(f('2027-01-01'),/hoje/);a.match(f('2027-02-10'),/30 dias/);a.match(f('2027-02-10','2027-02-01'),/4 semanas/);a.match(f(''),/Escolha/);
+ a.equal(L.dow('2027-01-04'),1);a.equal(L.diff('2027-02-28','2027-01-04')+1,56);
+});
 test('balança: calcula o que falta e respeita o que foi digitado',()=>{
  const {v,calc}=L.balanca({peso:80,gordura:25,muscPct:70,musculo:55},178);
  a.equal(v.imc,25.2);a.equal(v.gorduraKg,20);a.equal(v.musculo,55);a.equal(calc.musculo,undefined);a.equal(v.aguaKg,undefined);a.equal(v.semGordura,60);
