@@ -379,7 +379,7 @@ const NOMES={'frango-peito':'frango|peito de frango|file de frango|frango grelha
  feijao:'feijao|feijao carioca','feijao-preto':'feijao preto',lentilha:'lentilha','grao-de-bico':'grao de bico',alface:'alface',tomate:'tomate|tomate cereja',cenoura:'cenoura',brocolis:'brocolis|brocoli',couve:'couve|couve refogada',abobrinha:'abobrinha',chuchu:'chuchu',repolho:'repolho',beterraba:'beterraba',pepino:'pepino',
  'pao-frances':'pao|pao frances|pao franceses|pao francese|pao de sal|paozinho|cacetinho','pao-integral':'pao integral|pao de forma|pao de forma integral',tapioca:'tapioca|beiju',cuscuz:'cuscuz',aveia:'aveia','queijo-minas':'queijo minas|queijo branco|queijo fresco|queijo minas frescal',mucarela:'mucarela|mussarela|queijo|queijo prato',ricota:'ricota|cottage',iogurte:'iogurte|iogurte natural','iogurte-desnatado':'iogurte desnatado',leite:'leite|leite integral',whey:'whey|whey protein|proteina em po',
  banana:'banana',maca:'maca',laranja:'laranja',mamao:'mamao|papaia',manga:'manga',melancia:'melancia',abacaxi:'abacaxi',morango:'morango',uva:'uva',goiaba:'goiaba',abacate:'abacate',azeite:'azeite|azeite de oliva',amendoim:'amendoim','castanha-caju':'castanha|castanha de caju','castanha-para':'castanha do para|castanha do brasil',
- 'ovo-frito':'ovo frito|ovo estrelado','ovo-seco':'ovo na chapa|ovo poche|ovo na agua',clara:'clara|clara de ovo','frango-cozido':'frango cozido|peito de frango cozido','frango-milanesa':'frango a milanesa|frango empanado|frango frito|nugget|milanesa','frango-coxa':'coxa|coxa de frango|frango assado|asa de frango',contrafile:'contrafile|contra file|alcatra|churrasco',picanha:'picanha',costela:'costela',linguica:'linguica|calabresa',salsicha:'salsicha',hamburguer:'hamburguer|carne de hamburguer',bacon:'bacon|toucinho',salmao:'salmao',tilapia:'tilapia',camarao:'camarao',presunto:'presunto','peito-peru':'peito de peru|blanquet',mortadela:'mortadela|salame',
+ 'ovo-frito':'ovo frito|ovo estrelado','ovo-seco':'ovo na chapa|ovo poche|ovo na agua',clara:'clara|clara de ovo','frango-cozido':'frango cozido|peito de frango cozido','frango-milanesa':'frango a milanesa|frango empanado|frango frito|nugget|milanesa','frango-coxa':'coxa|coxa de frango|frango assado|asa de frango',contrafile:'contrafile|contra file|alcatra|churrasco',picanha:'picanha',costela:'costela',linguica:'linguica|calabresa',salsicha:'salsicha',hamburguer:'hamburguer|carne de hamburguer|hamburguer de carne|hamburguer grelhado|hamburguer bovino|hamburguer de frango',bacon:'bacon|toucinho',salmao:'salmao',tilapia:'tilapia',camarao:'camarao',presunto:'presunto','peito-peru':'peito de peru|blanquet',mortadela:'mortadela|salame',
  'batata-frita':'batata frita|fritas|batatinha frita',farofa:'farofa',farinha:'farinha|farinha de mandioca','macarrao-inst':'miojo|macarrao instantaneo|lamen',milho:'milho|milho verde',pure:'pure|pure de batata',polenta:'polenta|angu',feijoada:'feijoada',ervilha:'ervilha',salada:'salada|salada verde|folha|verdura|legume',espinafre:'espinafre',abobora:'abobora|moranga|jerimum',rucula:'rucula|agriao','couve-flor':'couve flor',berinjela:'berinjela',quiabo:'quiabo',vagem:'vagem',cebola:'cebola','molho-tomate':'molho|molho de tomate',
  'leite-desnatado':'leite desnatado',requeijao:'requeijao|cream cheese','manteiga-zero':'manteiga|manteiga zero|manteiga zero gordura|manteiga 0 gordura|manteiga 0|manteiga light',manteiga:'manteiga comum|manteiga normal|manteiga com sal|manteiga sem sal|manteiga de verdade',margarina:'margarina',oleo:'oleo',maionese:'maionese','pasta-amendoim':'pasta de amendoim',pera:'pera',kiwi:'kiwi',tangerina:'tangerina|mexerica|bergamota|ponkan',limao:'limao',acai:'acai',
  'pao-queijo':'pao de queijo','cream-cracker':'cream cracker|bolacha salgada|biscoito salgado|bolacha de agua e sal|bolacha agua e sal',biscoito:'biscoito|bolacha|cookie|biscoito doce','biscoito-rech':'biscoito recheado|bolacha recheada',bolo:'bolo',granola:'granola',pizza:'pizza',sanduiche:'hamburguer completo|x burguer|x salada|x tudo|x bacon|sanduiche|lanche|cheeseburger|big mac',misto:'misto quente|misto',coxinha:'coxinha',pastel:'pastel|pasteis',lasanha:'lasanha',estrogonofe:'estrogonofe|strogonoff|strogonofe',
@@ -404,8 +404,18 @@ const MEDIDA={
  rodela:{n:['rodela','rodelas'],_:15},file:{n:['filé','filés'],_:120},bife:{n:['bife','bifes'],_:100},pedaco:{n:['pedaço','pedaços'],pizza:120,bolo:60,lat:30,chocolate:10,verd:20,lasanha:250,_:80},
  punhado:{n:['punhado','punhados'],verd:20,_:30},folha:{n:['folha','folhas'],_:10},barra:{n:['barra','barras'],chocolate:90,_:25},dose:{n:['dose','doses'],whey:30,_:30}};
 const PALAVRA={g:'g',gr:'g',grama:'g',kg:'kg',quilo:'kg',kilo:'kg',ml:'ml',l:'l',litro:'l',unidade:'un',un:'un',concha:'concha',escumadeira:'escumadeira',pegador:'pegador',xicara:'xicara',copo:'copo',garrafa:'garrafa',lata:'lata',latinha:'lata',pote:'pote',potinho:'pote',prato:'prato',pires:'pires',fatia:'fatia',rodela:'rodela',file:'file',bife:'bife',pedaco:'pedaco',punhado:'punhado',folha:'folha',barra:'barra',barrinha:'barra',dose:'dose',scoop:'dose'};
-const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12,meio:.5,meia:.5};
-const IGNORA=new Set('de da do a o as os ao no na em um uma uns umas hoje vou comer comi quero tomar tomei bebi almocei almoco jantei jantar janta cafe-da-manha cozido cozida grelhado grelhada assado assada refogado refogada cru crua mexido branco branca natural ralado ralada picado picada fresco fresca temperado temperada inteiro inteira caseiro caseira pequeno pequena medio media grande desfiado magro magra gelado gelada quente so apenas cheia cheio rasa raso bem pouco dia hora tarde manha noite sal pimenta tempero'.split(' '));
+const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,meio:.5,meia:.5};
+// dezenas e centenas faladas: "cento e cinquenta gramas", "duzentos e vinte e cinco"
+const GRANDE={vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100};
+'duzent trezent quatrocent quinhent seiscent setecent oitocent novecent'.split(' ').forEach((x,i)=>{for(const f of ['o','a'])GRANDE[x+f]=(i+2)*100});
+const grandeEm=x=>Object.hasOwn(GRANDE,x)?GRANDE[x]:null;
+function numFala(w){const r=[];for(let i=0;i<w.length;i++){
+  let v=grandeEm(w[i]);if(v===null){r.push(w[i]);continue}
+  if(v>=100&&w[i]!=='cem'){const k=w[i+1]==='e'?i+2:i+1,d=grandeEm(w[k]),u=k===i+2&&Object.hasOwn(NUM,w[k]||'')?NUM[w[k]]:0;if(d!==null&&d<100){v+=d;i=k}else if(u>=1){v+=u;i=k}}
+  if(v%100>=20&&v%10===0&&w[i+1]==='e'&&Object.hasOwn(NUM,w[i+2]||'')&&NUM[w[i+2]]>=1&&NUM[w[i+2]]<10){v+=NUM[w[i+2]];i+=2}
+  r.push(String(v))}
+ return r}
+const IGNORA=new Set('de da do a o as os ao no na em um uma uns umas hoje vou comer comi quero tomar tomei bebi almocei almoco jantei jantar janta cafe-da-manha cozido cozida grelhado grelhada assado assada refogado refogada cru crua mexido branco branca natural ralado ralada picado picada fresco fresca temperado temperada inteiro inteira caseiro caseira pequeno pequena medio media grande desfiado magro magra gelado gelada quente so apenas cheia cheio rasa raso fundo eu foi foram era teve tinha tava estava tipo mais ou menos tambem depois acho que ai entao ne la aqui meu minha agora ontem comendo comido almocando jantando lanche-da cerca quase feito feita fiz junto acompanhado coloquei peguei ainda so mesmo bem pouco dia hora tarde manha noite sal pimenta tempero'.split(' '));
 const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sing=w=>w.length<4||Object.hasOwn(NUM,w)||IGNORA.has(w)||['pires','tres','brocolis'].includes(w)?w:w==='pasteis'?'pastel':w.replace(/(o|a)es$/,'ao').replace(/res$/,'r').replace(/ns$/,'m').replace(/s$/,'');
 const TODOS=Object.fromEntries([...ALIMENTOS.filter(a=>a.id!=='ovo-almoco'),...EXTRAS].map(a=>[a.id,{...a,u:a.u||UNIDADE[a.id]}]));
@@ -416,7 +426,7 @@ const GORD=/^(?:frito |mexido |feito )*(?:na|no|em|com) (?:um |pouco |pouca |de 
 const SEMGORD=/^(?:frito |mexido |feito )*(?:sem (?:nada|oleo|manteiga|gordura|azeite)(?: (?:nem|ou|e) (?:sem )?(?:nada|oleo|manteiga|gordura|azeite))*|na (?:agua|airfryer|chapa)|na frigideira(?: seca| antiaderente)?)(?= |$)/;
 function lerComida(texto,aj={}){
  let t=semAcento(texto||'').replace(/½/g,' 1/2 ').replace(/(\d)\s*[.,]\s*(\d)/g,(m,a,b)=>/\s/.test(m)?`${a} | ${b}`:`${a}.${b}`).replace(/(\d)([a-z])/g,'$1 $2').replace(/[,;+\n]|\.(?!\d)/g,' | ').replace(/-/g,' ').replace(/[^a-z0-9./| ]/g,' ');
- const w=t.split(/\s+/).filter(Boolean).map(sing),itens=[],nao=[];
+ let w=t.split(/\s+/).filter(Boolean).map(sing),itens=[],nao=[];w=numFala(w);
  const nomeEm=i=>{for(let n=Math.min(maiorNome,w.length-i);n>0;n--){const id=APELIDO.get(w.slice(i,i+n).join(' '));if(id)return {id,n}}return null};
  const numEm=i=>{const x=w[i];if(x===undefined)return null;if(/^\d+\/\d+$/.test(x)){const [a,b]=x.split('/');return b>0?a/b:null}if(/^\d+(\.\d+)?$/.test(x))return +x;return Object.hasOwn(NUM,x)?NUM[x]:null};
  // devolve {k: medida, n: palavras usadas}
@@ -425,27 +435,41 @@ function lerComida(texto,aj={}){
   if(!Object.hasOwn(PALAVRA,x))return null;
   // "2 filés de frango" é medida; "filé de peixe" sozinho também cai aqui e vale 1. "1 bife" sem mais nada é o alimento.
   if(x==='bife'&&!(w[i+1]==='de'&&nomeEm(i+2)))return null;
+  if(x==='barrinha'&&!(w[i+1]==='de'&&nomeEm(i+2)))return null;
   if(x==='folha'&&!(w[i+1]==='de'&&nomeEm(i+2)))return null;
   return {k:PALAVRA[x],n:1}};
- let q=null,m=null,ult=null,solto=false,sem=false,lixo=[];
+ const misto=j=>{for(;j<w.length;j++){if(numEm(j)!==null)return false;const a=nomeEm(j);if(a)return TODOS[a.id].g!=='carb'}return false};
+ let q=null,m=null,ult=null,solto=false,sem=false,lixo=[],pote=false;
  const jogaLixo=()=>{if(lixo.length)nao.push(lixo.join(' '));lixo=[]};
  for(let i=0;i<w.length;){
   const x=w[i];
   if(x==='|'){jogaLixo();if(q===.5&&!m&&ult&&ult.q!==null){ult.q+=.5;q=null}else{q=null;m=null}ult=null;sem=false;i++;continue}
   if(x==='sem'){sem=true;i++;continue}
-  if(x==='e'||x==='com'||x==='mai'||x==='mais'){jogaLixo();solto=true;sem=false;i++;continue}
+  if(x==='e'||x==='com'||x==='mai'||x==='mais'){if(lixo.length||pote){q=null;m=null;pote=false}jogaLixo();solto=true;sem=false;i++;continue}
+  // "uma marmita com arroz e frango": o recipiente não diz a quantidade de nada
+  if(['marmita','quentinha','marmitex'].includes(x)&&w.slice(i+1,w.indexOf('|',i)<0?undefined:w.indexOf('|',i)).some((_,j)=>nomeEm(i+1+j))){pote=true;q=null;m=null;i++;continue}
   const al=nomeEm(i),v=al&&al.n>1?null:numEm(i);
   if(v!==null){
    if(w[i+1]==='duzia'){q=v*12;i+=2;continue}
    const md=medEm(i+1),dep=i+1+(md?md.n:0),fim=w[dep]===undefined||w[dep]==='|'||w[dep]==='e'||w[dep]==='com';
    // quantidade depois do nome: "arroz 150 g", "ovos 4"
-   if(ult&&ult.q===null&&!ult.m&&!solto&&(md?!(w[dep]==='de'&&nomeEm(dep+1)):fim)){ult.q=v;ult.m=md?md.k:null;i=dep;continue}
+   if(ult&&ult.q===null&&!ult.m&&!solto&&(md?!(w[dep]==='de'&&nomeEm(dep+1)):fim)){
+    if(md&&md.k==='prato'&&itens.length>1){i=dep;continue} // "macarrão com carne, um prato": vale para tudo, fica a porção média
+    ult.q=v;ult.m=md?md.k:null;i=dep;continue}
    q=q!==null&&v<1?q+v:v;i++;continue}
   if(x==='duzia'){q=12;i++;continue}
   const md=medEm(i);
   if(md&&!(al&&al.n>1&&md.n===1&&!['file'].includes(x))){m=md.k;i+=md.n;if(q===null&&!['g','ml','kg','l'].includes(m))q=1;continue}
+  // "salada de alface e tomate": contam as folhas ditas, não a salada genérica
+  if(al&&al.id==='salada'&&!sem&&w[i+al.n]==='de'&&TODOS[nomeEm(i+al.n+1)?.id]?.g==='verd'){jogaLixo();i+=al.n+1;continue}
+  // "um prato de arroz, feijão e frango": o prato é dividido, não cheio de arroz
+  if(al&&m==='prato'&&TODOS[al.id].g==='carb'&&misto(i+al.n)){q=(q||1)*150;m='g'}
+  // um hambúrguer, sem dizer que é só a carne nem o peso, é o lanche
+  if(al&&al.id==='hamburguer'&&al.n===1&&!['g','kg'].includes(m)&&!(q>=20))al.id='sanduiche';
   if(al){jogaLixo();if(!sem){ult={id:al.id,q,m};itens.push(ult)}q=null;m=null;solto=false;i+=al.n;
    if(!sem&&['ovo','ovo-frito'].includes(al.id)){const c=w.slice(i).join(' '),a=c.match(GORD),b=c.match(SEMGORD);if(a||b){ult.gord=!a?'nada':a[1]==='manteiga'?'manteiga-zero':a[1].startsWith('manteiga')?'manteiga':a[1];i+=(a||b)[0].split(' ').length}}
+   // "pastel de carne", "bolo de cenoura", "suco de manga": o recheio já está na conta
+   if(!sem&&TODOS[al.id].g==='fora'&&w[i]==='de'){const z=nomeEm(i+1);if(z)i+=1+z.n}
    sem=false;continue}
   if(sem){sem=false;i++;continue}
   if(!IGNORA.has(x)&&x.length>1)lixo.push(x);
@@ -466,18 +490,34 @@ function lerComida(texto,aj={}){
  for(const z of juntos){const a=TODOS[z.id];if(Object.hasOwn(aj,z.id)&&aj[z.id]!==z.g){z.g=aj[z.id];z.q=`${z.g} ${a.ml?'ml':'g'}`;z.media=false}z.kcal=Math.round(z.g*a.kcal/100);z.p=Math.round(z.g*a.p/10)/10}
  return {itens:juntos,nao:[...new Set(nao)],kcal:juntos.reduce((s,z)=>s+z.kcal,0),p:Math.round(juntos.reduce((s,z)=>s+z.p,0))};
 }
+// "no almoço comi frango e arroz e no jantar 3 ovos" vira uma refeição de cada vez: [{r, t}].
+// Antes ou depois da comida: "frango no almoço" também vale. Sem nome de refeição, devolve um item só, com r nulo.
+const QUANDO=[['cafe',/\b(?:n[oa]|d[eo]|pel[oa]) (?:cafe da manha|manha)\b|\bcafe da manha\b|\bde manha\b/],['almoco',/\b(?:n[oa] |de |pro |para o )?almoco\b|\balmocei\b/],['lanche',/\b(?:no|de) lanche\b(?: da tarde)?|\blanche da tarde\b|\blanchei\b|\b(?:a|de|na|pela) tarde\b/],['jantar',/\b(?:n[oa] |de |pro |para o )?(?:jantar|janta)\b|\bjantei\b|\b(?:a|de) noite\b/]];
+function separaRefeicoes(texto){
+ const t=(texto||'').normalize('NFC'),s=[...t].map(c=>semAcento(c)[0]||c).join(''),ms=[];
+ if(s.length!==t.length)return [{r:null,t}];
+ for(const [r,re] of QUANDO)for(const m of s.matchAll(new RegExp(re.source,'g')))if(!ms.some(x=>m.index<x.b&&m.index+m[0].length>x.a))ms.push({r,a:m.index,b:m.index+m[0].length});
+ ms.sort((a,b)=>a.a-b.a);if(!ms.length)return [{r:null,t}];
+ const ps=[t.slice(0,ms[0].a),...ms.map((m,i)=>t.slice(m.b,ms[i+1]?.a))],tem=ps.map(x=>lerComida(x).itens.length>0),usado=[],out={};
+ const poe=(r,x)=>{x=x.replace(/^[\s,.;:]+|[\s,.;:]+$/g,'').replace(/^(?:e|aí|ai|então|entao|depois)\s+/i,'').replace(/\s+(?:e|depois|aí|ai)$/i,'');if(x)out[r]=out[r]?x+', '+out[r]:x};
+ // de trás para a frente: o nome fica com a comida que vem depois dele; se não houver, com a que vem antes
+ for(let i=ms.length-1;i>=0;i--){const verbo=/ei$/.test(s.slice(ms[i].a,ms[i].b)),k=tem[i+1]&&!usado[i+1]?i+1:!verbo&&tem[i]&&!usado[i]?i:-1;if(k>=0){usado[k]=1;poe(ms[i].r,ps[k])}}
+ ps.forEach((x,i)=>{if(tem[i]&&!usado[i])poe('',x)});
+ const l=['',...Object.keys(REFEICOES)].filter(r=>out[r]).map(r=>({r:r||null,t:out[r]}));
+ return l.length?l:[{r:null,t}];
+}
 function conta(a,q,m){
  const med=a.ml?'ml':'g',por=PORCAO[a.id]||a.u||PORG[a.g];
  if(q===null)return {g:por,q:`${por} ${med}`,media:true};
  if(m==='kg'||m==='l'){q*=1000;m='g'}
  if(m==='g'||m==='ml'||(!m&&q>=(a.u<20?60:20))){const g=Math.min(5000,Math.round(q));return {g,q:`${g} ${med}`}}
- const M=MEDIDA[m||'un'],u=!m||m==='un'?(a.u||por):M[a.id]??M[a.g]??M._,g=Math.min(5000,Math.round(q*u)),nome=!m||m==='un'?(a.un?.[0]===a.u?a.un.slice(1):M.n):M.n;
+ const M=MEDIDA[m||'un'],u=!m||m==='un'?(a.u||por):M[a.id]??M[a.g]??M._,g=Math.min(5000,Math.round(q*u)),nome=!m||m==='un'?(!a.u?['porção','porções']:a.un?.[0]===a.u?a.un.slice(1):M.n):M.n;
  return {g,q:`${String(Math.round(q*100)/100).replace('.',',')} ${q>1?nome[1]:nome[0]} (${g} ${med})`};
 }
 // Gasto do dia inteiro: corpo e rotina, mais os minutos de esteira feitos (só no intensivo; nas outras estratégias o cardio já está no fator).
 const gastoDia=(p,min=0)=>passo((10*p.peso+6.25*p.altura-5*p.idade+(p.sexo==='F'?-161:5))*(NIVEL[p.nivel]||NIVEL.sentado)+.067*p.peso*min,10);
 
 const SEL_INT=['frango-peito','arroz','batata','batata-doce','feijao','alface','tomate','cenoura','brocolis','repolho','pepino','aveia','pao-integral','ovo','iogurte','banana','maca','laranja','mamao','azeite'];
-const L={lerComida,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,podeInicio,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,minForca,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
+const L={lerComida,separaRefeicoes,gastoDia,TODOS,NOMES,DIAS_INT,ESTEIRA_DOM,SEL_INT,podeIntensivo,podeInicio,projecao,conferencia,FASES,faseDe,semanaLeve,imcDe,previsao,marcos,balanca,GRUPOS,ALIMENTOS,REFEICOES,PARTES,faltaGrupo,cardapio,pad,iso,dnum,addDias,diff,dow,media,clamp,segunda,ESTRATEGIAS,FICHA,ANTIGOS,roteiroCardio,metas,kcalMin,feitas,encerradas,fila,semanaTreino,nSeries,minForca,agenda,historico,sugestao,forca,melhor,mediaMovel,revisao,decidir};
 if(typeof module!=='undefined')module.exports=L;else raiz.L=L;
 })(typeof window!=='undefined'?window:globalThis);

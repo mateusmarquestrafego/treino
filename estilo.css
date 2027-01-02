@@ -220,3 +220,5 @@ dialog{border-radius:24px}dialog::backdrop{animation:escurece .25s}@keyframes es
 .pino:has(b){min-width:64px;margin:0 7px}.tanque .val small{color:var(--ink);opacity:.85}.hero .fig.des{filter:drop-shadow(0 0 .6px #fff)}
 @media (max-width:350px){.pl{width:14px}.pino:has(b){min-width:54px;margin:0 4px;padding:6px 8px}}
 @media (min-width:700px){.hero .fig{width:26%;right:6%}.hero h2{font-size:46px}}
+.b svg{flex:none}.fala{gap:8px}.fala[aria-pressed=true]{background:var(--verm);color:#fff;animation:ouve 1.2s ease-in-out infinite}@keyframes ouve{50%{opacity:.72}}
+.parte{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.parte .cab{margin:0}[data-a=escreve]{gap:8px}[data-a=escreve].t{gap:0}
